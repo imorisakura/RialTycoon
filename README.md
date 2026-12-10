@@ -29,7 +29,7 @@ The game has two modes, switched in the terminal header:
 | Data | Source | Freshness | Key |
 |---|---|---|---|
 | Crypto ticks | Coinbase Exchange public WebSocket | real time, 24/7 (pairs listed on Coinbase) | none |
-| Crypto prices + 24h change | CoinGecko Demo API | refreshed about every 10 min | `COINGECKO_API_KEY` |
+| Crypto prices + 24h change | CoinGecko Demo API, or the keyless public endpoint when no key is set | refreshed about every 10 min | `COINGECKO_API_KEY` (optional) |
 | US stocks & ETFs | Finnhub `/quote` | refreshed about every 60 s, US market hours only | `FINNHUB_API_KEY` |
 | Market news feed | Finnhub `/news` | about every 5 min | `FINNHUB_API_KEY` |
 

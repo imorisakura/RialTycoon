@@ -299,7 +299,7 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`tx rounded-[4px] px-3.5 py-1.5 text-sm ${tab === t ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                className={`tx rounded-control px-3.5 py-1.5 text-sm ${tab === t ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
               >
                 {CATEGORY_LABEL[t]}
                 <span className="tabular ml-1.5 opacity-60">{LIVE_ASSETS.filter((a) => a.category === t).length}</span>

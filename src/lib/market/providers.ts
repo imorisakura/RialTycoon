@@ -1,6 +1,7 @@
 /**
  * Server-only market data. API keys come from server env vars and never reach the browser.
- *   COINGECKO_API_KEY — CoinGecko Demo key (header x-cg-demo-api-key)
+ *   COINGECKO_API_KEY — CoinGecko Demo key (header x-cg-demo-api-key). Optional: without it
+ *                       crypto comes from CoinGecko's keyless public endpoint (lower rate limit).
  *   FINNHUB_API_KEY   — Finnhub key (header X-Finnhub-Token)
  * Results are cached in memory per server instance and refreshed on an
  * interval chosen to stay inside the free plans.
@@ -8,6 +9,7 @@
 import { LIVE_ASSETS, isUsMarketOpen, type LiveQuote, type MarketPayload, type NewsItem } from "./universe";
 
 const CRYPTO_TTL = 10 * 60 * 1000; // ~4.3k CoinGecko calls/month per instance (Demo plan ≈10k/month)
+const RETRY_AFTER_ERROR = 60 * 1000; // after a failed refresh (e.g. a 429 on the public endpoint) wait before retrying
 const STOCK_TTL = 60 * 1000; // 23 Finnhub calls per minute (free plan ≈60/min)
 const NEWS_TTL = 5 * 60 * 1000;
 
@@ -16,6 +18,7 @@ const env = () => ({ cg: process.env.COINGECKO_API_KEY ?? "", fh: process.env.FI
 interface Slot<T> {
   value?: T;
   at: number;
+  failedAt?: number;
   inflight?: Promise<T>;
 }
 const slots: Record<string, Slot<unknown>> = {};
@@ -24,11 +27,14 @@ const slots: Record<string, Slot<unknown>> = {};
 async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T | undefined> {
   const slot = (slots[key] ??= { at: 0 }) as Slot<T>;
   if (slot.value !== undefined && Date.now() - slot.at < ttl) return slot.value;
+  if (slot.failedAt && Date.now() - slot.failedAt < RETRY_AFTER_ERROR) return slot.value;
   slot.inflight ??= load().finally(() => (slot.inflight = undefined));
   try {
     slot.value = await slot.inflight;
     slot.at = Date.now();
+    slot.failedAt = undefined;
   } catch (e) {
+    slot.failedAt = Date.now();
     console.error(`[market] ${key} refresh failed:`, (e as Error).message);
   }
   return slot.value;
@@ -45,7 +51,7 @@ export async function fetchCoinGecko(key: string): Promise<Record<string, LiveQu
   const ids = coins.map((a) => a.coingeckoId).join(",");
   const data = (await getJson(
     `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true`,
-    { "x-cg-demo-api-key": key, accept: "application/json" },
+    key ? { "x-cg-demo-api-key": key, accept: "application/json" } : { accept: "application/json" },
   )) as Record<string, { usd?: number; usd_24h_change?: number; last_updated_at?: number }>;
   const out: Record<string, LiveQuote> = {};
   for (const a of coins) {
@@ -59,6 +65,7 @@ export async function fetchCoinGecko(key: string): Promise<Record<string, LiveQu
       asOf: row.last_updated_at ? row.last_updated_at * 1000 : Date.now(),
     };
   }
+  if (!Object.keys(out).length) throw new Error("CoinGecko returned no prices");
   return out;
 }
 
@@ -99,12 +106,12 @@ function simQuote(id: string, base: number): LiveQuote {
 export async function getMarket(): Promise<MarketPayload> {
   const { cg, fh } = env();
   const [crypto, stocks] = await Promise.all([
-    cg ? cached("coingecko", CRYPTO_TTL, () => fetchCoinGecko(cg)) : undefined,
+    cached("coingecko", CRYPTO_TTL, () => fetchCoinGecko(cg)),
     fh ? cached("finnhub", STOCK_TTL, () => fetchFinnhubQuotes(fh)) : undefined,
   ]);
   const quotes: Record<string, LiveQuote> = {};
   for (const a of LIVE_ASSETS) quotes[a.id] = crypto?.[a.id] ?? stocks?.[a.id] ?? simQuote(a.id, a.simPrice);
-  return { quotes, usMarketOpen: isUsMarketOpen(), providers: { coingecko: !!cg, finnhub: !!fh }, updatedAt: Date.now() };
+  return { quotes, usMarketOpen: isUsMarketOpen(), providers: { coingecko: cg ? "key" : "public", finnhub: !!fh }, updatedAt: Date.now() };
 }
 
 export async function getNews(): Promise<{ items: NewsItem[]; configured: boolean }> {

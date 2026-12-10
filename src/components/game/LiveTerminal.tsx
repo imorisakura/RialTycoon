@@ -74,14 +74,14 @@ export function LiveStatus({ data }: { data: LiveData }) {
         <span className={`h-2 w-2 rounded-full ${stream === "live" ? "bg-up" : stream === "connecting" ? "bg-gold" : "bg-white/30"}`} />
         Crypto stream (Coinbase): {stream === "live" ? "live, 24/7" : stream === "connecting" ? "connecting…" : "offline"}
       </span>
-      <span>CoinGecko: {market ? (market.providers.coingecko ? "on (refresh ≈10 min)" : "no API key") : "…"}</span>
+      <span>CoinGecko: {market ? (market.providers.coingecko === "key" ? "on (refresh ≈10 min)" : "on, public endpoint (refresh ≈10 min)") : "…"}</span>
       <span>
         Finnhub stocks &amp; ETFs: {market ? (market.providers.finnhub ? "on (refresh ≈1 min)" : "no API key") : "…"}
         {market && `. US market ${market.usMarketOpen ? "open" : "closed"}`}
       </span>
       {sims > 0 && <span className="text-ink">{sims} of {Object.keys(data.quotes).length} prices simulated</span>}
       {error && <span className="text-down">{error}</span>}
-      <span className="ml-auto">Play money: 1 $RIALO is 1 USD. Not financial advice.</span>
+      <span className="sm:ml-auto">Play money: 1 $RIALO is 1 USD. Not financial advice.</span>
     </div>
   );
 }

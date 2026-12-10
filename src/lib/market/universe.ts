@@ -116,7 +116,8 @@ export interface LiveQuote {
 export interface MarketPayload {
   quotes: Record<string, LiveQuote>;
   usMarketOpen: boolean;
-  providers: { coingecko: boolean; finnhub: boolean };
+  /** CoinGecko runs with the Demo key ("key") or on the keyless public endpoint ("public"). */
+  providers: { coingecko: "key" | "public"; finnhub: boolean };
   updatedAt: number;
 }
 
