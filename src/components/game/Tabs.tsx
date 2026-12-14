@@ -58,7 +58,7 @@ export function PortfolioTab() {
                     <dt className="text-muted">Yield / cycle</dt>
                     <dd className="tabular text-right">{(cls.yieldPerCycle * 100).toFixed(1)}%</dd>
                   </dl>
-                  <p className="mt-2 text-[11px] text-muted">
+                  <p className="mt-2 text-xs text-muted">
                     {cls.name}, {cls.risk.toLowerCase()} risk
                   </p>
                 </div>
@@ -91,7 +91,7 @@ export function PortfolioTab() {
           ) : (
             <p className="text-sm text-muted">No items yet. Win one in the Auction.</p>
           )}
-          <p className="mt-3 text-[11px] text-muted">{PAY_TO_WIN_NOTE}</p>
+          <p className="mt-3 text-xs text-muted">{PAY_TO_WIN_NOTE}</p>
         </Panel>
       </div>
     </div>
@@ -138,7 +138,7 @@ export function AuctionTab() {
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
       <Panel title={`Auction, round ${auction.round}`} right={<SimBadge />}>
         <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-          <div className="grid aspect-square place-items-center rounded-panel border border-gold/40 bg-gradient-to-br from-gold/30 via-panel-2 to-panel-2 text-7xl"><VaultIcon className="h-28 w-28 text-gold" /></div>
+          <div className="grid aspect-square place-items-center rounded-panel border border-line bg-panel-2"><VaultIcon className="h-28 w-28 text-gold" /></div>
           <div>
             <Badge>Rare item: cosmetic plus a small buff</Badge>
             <h3 className="mt-3 font-semibold tracking-tight text-4xl leading-none">{RARE_ITEM.name}</h3>
@@ -186,7 +186,7 @@ export function AuctionTab() {
             execution) and ties broken by TEE randomness, so the result is verifiably fair. Here, the reveal is simulated by the mock
             adapter.
           </p>
-          <p className="mt-3 text-[11px] text-muted">{PAY_TO_WIN_NOTE}</p>
+          <p className="mt-3 text-xs text-muted">{PAY_TO_WIN_NOTE}</p>
         </Panel>
         <Panel title="Last result">
           {auction.lastResult ? (
@@ -237,7 +237,7 @@ export function LeaderboardTab() {
           </li>
         ))}
       </ol>
-      <p className="px-5 py-3 text-[11px] text-muted">Everyone starts with {fmt(STARTING_GRANT, 0)} $RIALO. Ranked by return on that capital.</p>
+      <p className="px-5 py-3 text-xs text-muted">Everyone starts with {fmt(STARTING_GRANT, 0)} $RIALO. Ranked by return on that capital.</p>
     </section>
   );
 }

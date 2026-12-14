@@ -1,5 +1,7 @@
 "use client";
 
+import { CloseIcon } from "@/components/ui/Icons";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, type ReactNode } from "react";
 
@@ -47,7 +49,7 @@ export function Modal({
                 {title}
               </h2>
               <button onClick={onClose} className="tx -mr-2 -mt-1 grid h-9 w-9 place-items-center rounded-control text-muted hover:bg-panel-2 hover:text-ink" aria-label="Close">
-                ✕
+                <CloseIcon className="h-4 w-4" />
               </button>
             </div>
             {children}

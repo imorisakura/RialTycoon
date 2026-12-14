@@ -65,6 +65,18 @@ export const ClockIcon = ({ className }: P) => (
     <path d="M12 7.5V12l3 2" />
   </svg>
 );
+export const CloseIcon = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+
+export const CheckIcon = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
 export const VaultIcon = ({ className }: P) => (
   <svg {...base(className)}>
     <rect x="3.5" y="4" width="17" height="15" rx="1.5" />

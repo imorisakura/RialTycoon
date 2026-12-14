@@ -243,7 +243,7 @@ function SimVerifyModal({ open, enrolled, onDone }: { open: boolean; enrolled: M
             <div className="rounded-panel border border-dashed border-gold/40 p-3 text-center">
               <p className="text-xs">Simulated authenticator app</p>
               <p className="font-mono text-2xl tracking-[0.3em] text-gold">{challenge.code}</p>
-              <p className="text-[10px]">Valid for 5 minutes, 4 wrong attempts at most</p>
+              <p className="text-xs">Valid for 5 minutes, 4 wrong attempts at most</p>
             </div>
             <input
               value={input}

@@ -37,7 +37,7 @@ export function SecurityCenter() {
     return (
       <div className="grid min-h-dvh place-items-center px-4 text-center">
         <div>
-          <h1 className="text-2xl font-bold">Security Center</h1>
+          <h1 className="text-2xl font-semibold">Security Center</h1>
           <p className="mt-2 text-muted">Sign in to manage 2FA and devices.</p>
           <div className="mt-6">
             <GoogleButton size="lg" />

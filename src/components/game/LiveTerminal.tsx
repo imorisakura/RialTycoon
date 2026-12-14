@@ -135,7 +135,7 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
   };
 
   return (
-    <Panel title="Order" right={<LivePricesBadge quotes={data.quotes} />}>
+    <Panel title="Order">
       <div className="flex h-full flex-col gap-4">
         <div>
           <p className="text-xs text-muted">Live account net worth</p>
@@ -144,11 +144,11 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-panel bg-panel-2 p-2.5">
-              <p className="text-[11px] text-muted">Cash</p>
+              <p className="text-xs text-muted">Cash</p>
               <AnimatedNumber value={live.cash} className="font-semibold" />
             </div>
             <div className="rounded-panel bg-panel-2 p-2.5">
-              <p className="text-[11px] text-muted">P&amp;L since start</p>
+              <p className="text-xs text-muted">P&amp;L since start</p>
               <span className={`tabular font-semibold ${pnl >= 0 ? "text-up" : "text-down"}`}>
                 {pnl >= 0 ? "+" : ""}
                 {fmt(pnl)}
@@ -165,7 +165,7 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
             </span>
             <span className="text-right">
               <span className="tabular block text-sm font-medium">{quote ? fmtPrice(quote.price) : "Loading"}</span>
-              {quote && <Delta value={quote.change} className="text-[11px]" />}
+              {quote && <Delta value={quote.change} className="text-xs" />}
             </span>
           </div>
           <p className="mt-1 text-xs text-muted">
@@ -174,7 +174,7 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {quote && <SourceBadge source={quote.source} />}
-            {quote && <span className="text-[10px] text-muted">{ago(quote.asOf)}</span>}
+            {quote && <span className="text-xs text-muted">{ago(quote.asOf)}</span>}
             {closed && <Badge tone="muted">Market closed</Badge>}
           </div>
           <p className="mt-2 text-xs text-muted">
@@ -213,7 +213,7 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
             </button>
           )}
         </div>
-        <p className="mt-auto text-[11px] leading-relaxed text-muted">
+        <p className="mt-auto text-xs leading-relaxed text-muted">
           Live Market uses real prices with play money. On Rialo, these quotes would arrive through native HTTPS calls instead of a server.
         </p>
       </div>
@@ -233,7 +233,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
   return (
     <Panel
       title="Market Live"
-      right={<span className="text-[11px] text-muted">{data.market ? `Snapshot ${ago(data.market.updatedAt)}` : "Loading…"}</span>}
+      right={<span className="text-xs text-muted">{data.market ? `Snapshot ${ago(data.market.updatedAt)}` : "Loading…"}</span>}
       className="overflow-hidden"
     >
       <div className="-mt-1 mb-3 flex flex-wrap items-center gap-2">
@@ -242,7 +242,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"}`}
+            className={`tx rounded-control border px-3 py-1 text-xs ${filter === f ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"}`}
           >
             {f === "all" ? `All (${LIVE_ASSETS.length})` : CATEGORY_LABEL[f]}
           </button>
@@ -281,7 +281,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
                       <AssetLogo id={a.id} category={a.category} size={24} />
                       <span>
                         <span className="font-medium">{a.name}</span>
-                        <span className="ml-1.5 font-mono text-[10px] text-muted">{a.ticker}</span>
+                        <span className="ml-1.5 font-mono text-xs text-muted">{a.ticker}</span>
                       </span>
                       {owned && <Badge tone="up">Owned</Badge>}
                     </button>
@@ -295,7 +295,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
           </tbody>
         </table>
         {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">No assets match “{q}”.</p>}
-        <p className="mt-3 text-[11px] text-muted">
+        <p className="mt-3 text-xs text-muted">
           Crypto change is over 24 hours; stocks and ETFs versus the previous close. Commodities and income assets are tracked through the ETFs
           named on each asset. Quotes can be delayed by the provider.
         </p>
@@ -308,7 +308,7 @@ function NewsFeed() {
   const news = useMarketNews();
   const trades = useLive((s) => s.trades);
   return (
-    <Panel title="Market News" right={<span className="text-[11px] text-muted">Source: Finnhub</span>} className="overflow-hidden">
+    <Panel title="Market News" right={<span className="text-xs text-muted">Source: Finnhub</span>} className="overflow-hidden">
       <ul className="h-full space-y-2 overflow-auto pr-1 max-lg:max-h-[420px]">
         {trades.slice(0, 3).map((t) => (
           <li key={t.id} className="rounded-panel border border-line bg-panel-2 p-3">
@@ -354,7 +354,7 @@ export function LivePortfolio({ data }: { data: LiveData }) {
               toast("Live account reset.", "info");
             }
           }}
-          className="text-[11px] text-muted hover:text-ink"
+          className="text-xs text-muted hover:text-ink"
         >
           Reset account
         </button>

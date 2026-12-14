@@ -6,7 +6,7 @@ import { GoogleButton } from "@/components/ui/GoogleButton";
 import { Modal } from "@/components/ui/Modal";
 import { truncate, useAuth, type SessionCheck } from "@/lib/auth/context";
 import { useMfaGate } from "@/lib/mfa/gate";
-import { KeyIcon, ShieldIcon } from "@/components/ui/Icons";
+import { KeyIcon, ShieldIcon, CheckIcon } from "@/components/ui/Icons";
 import { CoinMark } from "@/components/landing/Landing";
 import { netWorthOf, useGame } from "@/lib/game/store";
 import { RialoInfoModal, SimBadge, TargetBar } from "./bits";
@@ -38,7 +38,7 @@ export function GameApp() {
     return (
       <div className="grid min-h-dvh place-items-center px-4">
         <div className="max-w-sm text-center">
-          <h1 className="text-2xl font-bold">Sign in to play RialTycoon</h1>
+          <h1 className="text-2xl font-semibold">Sign in to play RialTycoon</h1>
           <p className="mt-2 text-muted">Your Google account is your key. An embedded wallet is created for you.</p>
           <div className="mt-6 flex flex-col items-center gap-3">
             <GoogleButton size="lg" />
@@ -161,22 +161,22 @@ function ProfileChip() {
   const auth = useAuth();
   const user = auth.user!;
   return (
-    <div className="flex items-center gap-2 rounded-full border border-line bg-panel py-1 pl-1 pr-2">
+    <div className="flex items-center gap-2 rounded-control border border-line bg-panel py-1 pl-1 pr-1">
       {user.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={user.avatarUrl} alt="" className="h-7 w-7 rounded-full" />
       ) : (
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-bright to-gold-deep text-xs font-bold text-black" aria-hidden="true">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-panel-2 text-xs font-medium text-ink outline outline-1 -outline-offset-1 outline-white/10" aria-hidden="true">
           {user.name.slice(0, 1).toUpperCase()}
         </span>
       )}
       <div className="hidden leading-tight sm:block">
         <p className="max-w-[140px] truncate text-xs font-medium">{user.name}</p>
-        <p className="font-mono text-[10px] text-muted" title={user.address ?? undefined}>
+        <p className="font-mono text-xs text-muted" title={user.address ?? undefined}>
           {truncate(user.address)}
         </p>
       </div>
-      <button onClick={() => auth.logout()} className="ml-1 rounded-full px-2 py-1 text-xs text-muted hover:bg-panel-2 hover:text-ink">
+      <button onClick={() => auth.logout()} className="tx ml-1 rounded-control px-2 py-1 text-xs text-muted hover:bg-panel-2 hover:text-ink">
         Sign out
       </button>
     </div>
@@ -268,8 +268,8 @@ function Onboarding() {
       <ol className="space-y-2.5">
         {steps.map((s) => (
           <li key={s.label} className="flex items-start gap-3">
-            <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${s.state === "done" ? "bg-up text-black" : s.state === "info" ? "bg-gold text-black" : "border border-line text-muted"}`}>
-              {s.state === "pending" ? "…" : "✓"}
+            <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${s.state === "done" ? "bg-up text-black" : s.state === "info" ? "bg-gold text-black" : "border border-line text-muted"}`}>
+              {s.state === "pending" ? <span className="text-xs">…</span> : <CheckIcon className="h-3.5 w-3.5" />}
             </span>
             <div>
               <p className="text-sm font-medium">{s.label}</p>

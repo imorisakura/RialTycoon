@@ -65,11 +65,11 @@ function Command({ selected }: { selected: AssetId }) {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-panel bg-panel-2 p-2.5">
-              <p className="text-[11px] text-muted">Cash</p>
+              <p className="text-xs text-muted">Cash</p>
               <AnimatedNumber value={s.cash} className="font-semibold" />
             </div>
             <div className="rounded-panel bg-panel-2 p-2.5">
-              <p className="text-[11px] text-muted">Today&apos;s P&amp;L (this cycle)</p>
+              <p className="text-xs text-muted">Today&apos;s P&amp;L (this cycle)</p>
               <span className={`tabular font-semibold ${pnl >= 0 ? "text-up" : "text-down"}`}>
                 {pnl >= 0 ? "+" : ""}
                 {fmt(pnl)}
@@ -129,7 +129,7 @@ function Command({ selected }: { selected: AssetId }) {
           >
             Next cycle → <span className="text-xs font-normal text-black/60">(now cycle {s.cycle})</span>
           </motion.button>
-          <p className="mt-1.5 text-center text-[11px] text-muted">Advances the market: events fire, prices move, yield pays.</p>
+          <p className="mt-1.5 text-center text-xs text-muted">Advances the market: events fire, prices move, yield pays.</p>
         </div>
       </div>
     </Panel>
@@ -143,7 +143,7 @@ function MarketLive({ selected, onSelect }: { selected: AssetId; onSelect: (id: 
   const cycle = useGame((s) => s.cycle);
 
   return (
-    <Panel title="Market Live" right={<span className="text-[11px] text-muted">Cycle {cycle} · <span className="text-gold">SIMULATION</span></span>} className="overflow-hidden">
+    <Panel title="Market Live" right={<span className="text-xs text-muted">Cycle {cycle} · <span className="text-gold">SIMULATION</span></span>} className="overflow-hidden">
       <div className="-mx-4 -mt-4 mb-3 overflow-hidden border-b border-line bg-black/20 py-1.5">
         <div className="marquee flex w-max gap-6 whitespace-nowrap text-xs">
           {[...ASSETS, ...ASSETS].map((a, i) => (
@@ -182,7 +182,7 @@ function MarketLive({ selected, onSelect }: { selected: AssetId; onSelect: (id: 
                       <AssetLogo id={a.id} category="season" size={24} />
                       <span>
                         <span className="font-medium">{a.name}</span>
-                        <span className="ml-1.5 font-mono text-[10px] text-muted">{a.ticker}</span>
+                        <span className="ml-1.5 font-mono text-xs text-muted">{a.ticker}</span>
                       </span>
                       {owned && <Badge tone="up">Owned</Badge>}
                     </button>
@@ -200,7 +200,7 @@ function MarketLive({ selected, onSelect }: { selected: AssetId; onSelect: (id: 
             })}
           </tbody>
         </table>
-        <p className="mt-3 text-[11px] text-muted">Prices are a local simulation, not live market data. Change is versus the previous cycle.</p>
+        <p className="mt-3 text-xs text-muted">Prices are a local simulation, not live market data. Change is versus the previous cycle.</p>
       </div>
     </Panel>
   );
@@ -213,7 +213,7 @@ function WorldEvents({ onOpenInfo }: { onOpenInfo: () => void }) {
     <Panel
       title="World Events"
       right={
-        <button onClick={onOpenInfo} className="text-[11px] text-gold hover:underline">
+        <button onClick={onOpenInfo} className="text-xs text-gold hover:underline">
           How this runs on Rialo
         </button>
       }
