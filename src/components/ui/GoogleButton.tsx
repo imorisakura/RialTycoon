@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useToast } from "@/components/ui/Toasts";
 import { useRouter } from "next/navigation";
 import { consumeLoginIntent, useAuth } from "@/lib/auth/context";
 
@@ -19,6 +20,19 @@ export function GoogleG({ className = "h-5 w-5" }: { className?: string }) {
 
 export function GoogleButton({ size = "md", className = "" }: { size?: "sm" | "md" | "lg"; className?: string }) {
   const { ready, authenticated, login } = useAuth();
+  const toast = useToast();
+  const [pending, setPending] = useState(false);
+  const start = async () => {
+    setPending(true);
+    try {
+      await login();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Google sign-in failed. Please try again.", "error");
+    } finally {
+      // A successful Google flow leaves the page; if we are still here, allow another try.
+      setTimeout(() => setPending(false), 1500);
+    }
+  };
   const pad = size === "lg" ? "h-12 px-5 text-[15px]" : size === "sm" ? "h-9 px-3.5 text-sm" : "h-11 px-4 text-sm";
   const base = `tx inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-[var(--radius-control)] font-medium active:scale-[0.98] ${pad} ${className}`;
 
@@ -32,12 +46,13 @@ export function GoogleButton({ size = "md", className = "" }: { size?: "sm" | "m
   return (
     <button
       type="button"
-      onClick={login}
-      disabled={!ready}
+      onClick={start}
+      disabled={!ready || pending}
+      aria-busy={pending}
       className={`${base} bg-white text-[#1f1f1f] hover:bg-[#e8eaed] disabled:opacity-70`}
     >
       <GoogleG />
-      Sign in with Google
+      {pending ? "Opening Google" : "Sign in with Google"}
     </button>
   );
 }

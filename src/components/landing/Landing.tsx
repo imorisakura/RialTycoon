@@ -52,6 +52,17 @@ function useEnter(root: React.RefObject<HTMLElement | null>) {
 export function Landing() {
   const { quotes, stream, market } = useSharedMarket();
   const ref = useRef<HTMLDivElement>(null);
+  // Only one sign-in button on screen: the hero's, and the header's once the hero's has scrolled away.
+  const heroCta = useRef<HTMLDivElement>(null);
+  const [heroCtaPassed, setHeroCtaPassed] = useState(false);
+  useEffect(() => {
+    const el = heroCta.current;
+    if (!el) return;
+    // "Passed" means scrolled above the viewport, not merely out of view below it (the opening sits above).
+    const io = new IntersectionObserver(([e]) => setHeroCtaPassed(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   useEnter(ref);
   const liveCount = Object.values(quotes).filter((q) => q.source !== "sim").length;
 
@@ -70,9 +81,7 @@ export function Landing() {
               </a>
             ))}
           </nav>
-          <div className="hidden sm:block">
-            <GoogleButton size="sm" />
-          </div>
+          <div className="hidden min-w-px sm:block">{heroCtaPassed && <GoogleButton size="sm" />}</div>
         </div>
       </header>
 
@@ -86,7 +95,7 @@ export function Landing() {
             Bitcoin, Nvidia, gold and oil at live market prices, traded with play money. Sign in with Google and you start with{" "}
             <span className="text-ink">10,000 $RIALO</span>.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div ref={heroCta} className="mt-9 flex flex-wrap items-center gap-4">
             <GoogleButton size="lg" />
           </div>
           <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6 text-sm">
@@ -174,14 +183,7 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-20 md:flex-row md:items-center md:px-8 lg:py-24">
-          <h2 className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">Start with 10,000 $RIALO.</h2>
-          <GoogleButton size="lg" />
-        </div>
-      </section>
-
-      <footer className="border-t border-line pb-28 pt-10 text-sm text-muted">
+      <footer className="border-t border-line pb-10 pt-10 text-sm text-muted">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 md:flex-row md:px-8">
           <p className="flex items-center gap-2.5 text-ink">
             <CoinMark /> RialTycoon <span className="text-muted">rialtycoon.rialo.app</span>
@@ -345,11 +347,3 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
   );
 }
 
-/** Sticky sign-in, never lost while scrolling the opening and the landing page. */
-export function StickyCta() {
-  return (
-    <div className="fixed bottom-4 right-1/2 z-50 translate-x-1/2 md:right-6 md:translate-x-0">
-      <GoogleButton className="shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
-    </div>
-  );
-}

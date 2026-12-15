@@ -9,7 +9,7 @@ import {
   usePrivy,
   useWallets,
 } from "@privy-io/react-auth";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AuthContext, markLoginIntent, type AuthApi, type MfaMethod } from "./context";
 
 /**
@@ -44,8 +44,30 @@ export function PrivyAuthProvider({ appId, children }: { appId: string; children
   );
 }
 
+/** Turns a Privy sign-in error into a sentence a player can act on. */
+function signInMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  if (/not (allowed|enabled)|disallowed|login method/i.test(raw)) {
+    return "Google sign-in is not enabled for this app yet. Turn on Google under Login methods in the Privy dashboard.";
+  }
+  if (/origin|domain/i.test(raw)) return "This site is not on the allowed domains of the Privy app.";
+  if (/popup|closed|cancel/i.test(raw)) return "Sign-in was cancelled.";
+  return raw ? `Google sign-in failed: ${raw}` : "Google sign-in failed. Please try again.";
+}
+
+const STALL_MS = 10_000;
+
 function PrivyBridge({ children }: { children: ReactNode }) {
-  const { ready, authenticated, user, logout, getAccessToken } = usePrivy();
+  const { ready: privyReady, authenticated, user, logout, getAccessToken } = usePrivy();
+  // If Privy cannot load its app config (offline, blocked by an extension, wrong app ID), it never
+  // becomes ready. After a while we enable the button anyway, so a click explains what is wrong.
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    if (privyReady) return;
+    const t = setTimeout(() => setStalled(true), STALL_MS);
+    return () => clearTimeout(t);
+  }, [privyReady]);
+  const ready = privyReady || stalled;
   const { wallets } = useWallets();
   const { initOAuth } = useLoginWithOAuth();
   const { promptMfa } = useMfa();
@@ -69,9 +91,14 @@ function PrivyBridge({ children }: { children: ReactNode }) {
             address: embedded?.address ?? user.wallet?.address ?? null,
           }
         : null,
-      login: () => {
+      async login() {
+        if (!privyReady) throw new Error("The sign-in service did not load. Check your connection or ad blocker, then reload the page.");
         markLoginIntent();
-        void initOAuth({ provider: "google" });
+        try {
+          await initOAuth({ provider: "google" });
+        } catch (err) {
+          throw new Error(signInMessage(err));
+        }
       },
       logout: () => logout(),
       async verifySession() {
@@ -97,7 +124,7 @@ function PrivyBridge({ children }: { children: ReactNode }) {
       },
       exportWallet: () => exportWallet(embedded ? { address: embedded.address } : undefined),
     };
-  }, [ready, authenticated, user, wallets, initOAuth, logout, getAccessToken, promptMfa, showMfaEnrollmentModal, exportWallet]);
+  }, [ready, privyReady, authenticated, user, wallets, initOAuth, logout, getAccessToken, promptMfa, showMfaEnrollmentModal, exportWallet]);
 
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }

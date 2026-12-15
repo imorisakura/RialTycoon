@@ -26,7 +26,8 @@ export interface AuthApi {
   ready: boolean;
   authenticated: boolean;
   user: AuthUser | null;
-  login: () => void;
+  /** Starts sign-in. Rejects with a readable message when sign-in cannot start. */
+  login: () => void | Promise<void>;
   logout: () => Promise<void>;
   verifySession: () => Promise<SessionCheck>;
   mfa: {
