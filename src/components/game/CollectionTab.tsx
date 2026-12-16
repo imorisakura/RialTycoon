@@ -9,31 +9,39 @@ import { COLLECTION_NAME, COLLECTION_SUPPLY, RARITIES, rarityOf, serial, supplyO
 import { ACTIVITY_CAP, LIVE_MIN_ORDER, POINTS, checkInPoints, usePoints, type OwnedTile } from "@/lib/game/points-store";
 import { useGame } from "@/lib/game/store";
 import { rialo } from "@/lib/rialo/adapter";
+import { ledger, useLedger } from "@/lib/ledger/client";
 import { Panel } from "./bits";
 import { TileArt } from "./TileArt";
 
 const tp = (n: number) => n.toLocaleString("en-US");
 const SPLIT = RARITIES.map((r, i) => `${i === RARITIES.length - 1 ? "and " : ""}${supplyOf(r)} ${r.name}`).join(", ");
 
-const EARN: { label: string; note?: string; points: string }[] = [
+/** "local" rows only count while everything runs in the browser; the server cannot verify Season actions yet. */
+const EARN: { label: string; note?: string; points: string; localOnly?: boolean }[] = [
   { label: "Buy or sell order", note: `Live Market orders from ${LIVE_MIN_ORDER} $RIALO`, points: `+${POINTS.trade}` },
-  { label: "Advance a cycle", note: "Simulation Season", points: `+${POINTS.cycle}` },
-  { label: "Place a sealed bid", note: "Simulation Season auction", points: `+${POINTS.bid}` },
+  { label: "Advance a cycle", note: "Simulation Season", points: `+${POINTS.cycle}`, localOnly: true },
+  { label: "Place a sealed bid", note: "Simulation Season auction", points: `+${POINTS.bid}`, localOnly: true },
   { label: "Daily check-in", note: "Grows with your streak", points: `+${checkInPoints(1)} to +${checkInPoints(7)}` },
   { label: "Claim a daily task", points: `+${POINTS.dailyTask}` },
   { label: "Claim a weekly task", points: `+${POINTS.weeklyTask}` },
 ];
 
-function useMinted(version: number) {
-  const [minted, setMinted] = useState<number[] | null>(null);
+/** Minted token numbers: from the server ledger in server mode, else from the simulated adapter in this browser. */
+function useMinted(version: number, server: boolean) {
+  const [local, setLocal] = useState<number[] | null>(null);
+  const fromServer = useLedger((s) => s.minted);
   useEffect(() => {
+    if (server) {
+      void ledger.refresh();
+      return;
+    }
     let live = true;
-    rialo.mintedTiles().then((m) => live && setMinted(m));
+    rialo.mintedTiles().then((m) => live && setLocal(m));
     return () => {
       live = false;
     };
-  }, [version]);
-  return minted;
+  }, [version, server]);
+  return server ? fromServer : local;
 }
 
 export function CollectionTab() {
@@ -46,8 +54,11 @@ export function CollectionTab() {
   const activityToday = usePoints((s) => s.activityToday);
   const log = usePoints((s) => s.log);
   const tiles = usePoints((s) => s.tiles);
-  const busy = usePoints((s) => s.busy);
-  const minted = useMinted(tiles.length);
+  const server = useLedger((s) => s.mode === "server");
+  const localBusy = usePoints((s) => s.busy);
+  const serverBusy = useLedger((s) => s.busy);
+  const busy = server ? serverBusy : localBusy;
+  const minted = useMinted(tiles.length, server);
   const [revealed, setRevealed] = useState<OwnedTile | null>(null);
 
   const usedToday = day === new Date().toISOString().slice(0, 10) ? activityToday : 0;
@@ -55,6 +66,11 @@ export function CollectionTab() {
   const totalLeft = COLLECTION_SUPPLY - (minted?.length ?? 0);
 
   const exchange = async (rarity: Rarity) => {
+    if (server) {
+      const r = await ledger.exchange(rarity);
+      if (!r.ok || !r.tile) return toast(r.message, "error");
+      return setRevealed(r.tile);
+    }
     const address = user?.address ?? gameAddress;
     if (!address) return toast("Your embedded wallet is still being created. Try again in a moment.", "error");
     const r = await usePoints.getState().exchange(rarity, address);
@@ -81,13 +97,13 @@ export function CollectionTab() {
             <div className="h-full rounded-full bg-ink transition-[width] duration-[600ms] ease-[var(--ease-board)]" style={{ width: `${(usedToday / ACTIVITY_CAP) * 100}%` }} />
           </div>
           <p className="mt-3 text-xs text-muted">
-            Orders, cycles and bids earn up to {ACTIVITY_CAP} TP a day. Check-ins and tasks are not capped. TP is not $RIALO and does not count toward net worth.
+            {server ? "Live Market orders" : "Orders, cycles and bids"} earn up to {ACTIVITY_CAP} TP a day. Check-ins and tasks are not capped. TP is not $RIALO and does not count toward net worth.
           </p>
         </Panel>
 
         <Panel title="How to earn TP">
           <ul className="divide-y divide-line text-sm">
-            {EARN.map((e) => (
+            {EARN.filter((e) => !server || !e.localOnly).map((e) => (
               <li key={e.label} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div>
                   <p>{e.label}</p>
@@ -176,8 +192,10 @@ export function CollectionTab() {
         </Panel>
 
         <p className="px-1 text-xs text-muted">
-          {COLLECTION_NAME} is a collection of {COLLECTION_SUPPLY} tiles: {SPLIT}. Mints run on
-          the simulated Rialo adapter and supply is tracked in this browser, so these are not on-chain NFTs yet.
+          {COLLECTION_NAME} is a collection of {COLLECTION_SUPPLY} tiles: {SPLIT}.{" "}
+          {server
+            ? "Points and ownership are recorded on the RialTycoon server and every player draws from the same supply. Tiles are not on-chain NFTs yet: minting on Rialo comes in a later phase."
+            : "Mints run on the simulated Rialo adapter and supply is tracked in this browser, so these are not on-chain NFTs yet."}
         </p>
       </div>
 
@@ -196,7 +214,11 @@ export function CollectionTab() {
               <dd className="tabular text-right">{new Date(revealed.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</dd>
             </dl>
             <p className="mt-3 break-all font-mono text-xs text-muted">{revealed.reference}</p>
-            <p className="mt-3 text-xs text-muted">Simulated mint on the mock Rialo adapter. It is not an on-chain NFT yet.</p>
+            <p className="mt-3 text-xs text-muted">
+              {server
+                ? "Ownership recorded on the RialTycoon server. It is not an on-chain NFT yet."
+                : "Simulated mint on the mock Rialo adapter. It is not an on-chain NFT yet."}
+            </p>
             <button onClick={() => setRevealed(null)} className="tx mt-5 w-full rounded-control border border-line px-4 py-2.5 font-medium hover:border-muted">
               Done
             </button>

@@ -4,19 +4,14 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { rialo } from "@/lib/rialo/adapter";
 import { RARITY_BY_ID, serial, type Rarity } from "./collection";
-import type { TaskEvent } from "./tasks-store";
+import { ACTIVITY_CAP, LIVE_MIN_ORDER, POINTS, type TaskEvent } from "./rules";
+
+export { ACTIVITY_CAP, LIVE_MIN_ORDER, POINTS, checkInPoints } from "./rules";
 
 /**
  * Tycoon Points (TP): earned by playing, spent on Vault Tiles. TP is not $RIALO and
  * never changes net worth, so the leaderboard stays a measure of trading.
  */
-
-export const POINTS = { trade: 5, cycle: 2, bid: 10, dailyTask: 25, weeklyTask: 100 } as const;
-/** Trades, cycles and bids together earn at most this much a day (00:00 UTC). */
-export const ACTIVITY_CAP = 300;
-/** Live Market orders below this size earn no TP, so tiny orders cannot farm points. */
-export const LIVE_MIN_ORDER = 25;
-export const checkInPoints = (streakDay: number) => 10 + 5 * Math.min(Math.max(streakDay, 1), 7);
 
 export interface PointsEntry {
   id: string;
@@ -33,6 +28,8 @@ export interface OwnedTile {
 
 interface PointsState {
   ownerId: string | null;
+  /** "server" = a mirror of the server ledger; nothing is earned or spent locally. */
+  source: "local" | "server";
   balance: number;
   lifetime: number;
   day: string;
@@ -62,6 +59,7 @@ export const usePoints = create<PointsState>()(
   persist(
     (set, get) => ({
       ownerId: null,
+      source: "local",
       balance: 0,
       lifetime: 0,
       day: today(),
@@ -72,12 +70,12 @@ export const usePoints = create<PointsState>()(
 
       ensureOwner(ownerId) {
         if (get().ownerId === ownerId) return;
-        set({ ownerId, balance: 0, lifetime: 0, day: today(), activityToday: 0, log: [], tiles: [] });
+        set({ ownerId, source: "local", balance: 0, lifetime: 0, day: today(), activityToday: 0, log: [], tiles: [] });
       },
 
       onEvent(e) {
         const s = get();
-        if (!s.ownerId) return;
+        if (!s.ownerId || s.source === "server") return;
         const { amount, label } = eventPoints(e);
         if (amount <= 0) return;
         const day = today();
@@ -95,7 +93,7 @@ export const usePoints = create<PointsState>()(
 
       award(amount, label) {
         const s = get();
-        if (!s.ownerId || amount <= 0) return;
+        if (!s.ownerId || s.source === "server" || amount <= 0) return;
         set({
           balance: s.balance + amount,
           lifetime: s.lifetime + amount,
@@ -107,8 +105,9 @@ export const usePoints = create<PointsState>()(
         const s = get();
         const tier = RARITY_BY_ID[rarity];
         if (!s.ownerId) return { ok: false, message: "Sign in first." };
+        if (s.source === "server") return { ok: false, message: "Exchanges run on the server." };
         if (s.busy) return { ok: false, message: "An exchange is already in progress." };
-        if (s.balance < tier.cost) return { ok: false, message: `You need ${tier.cost.toLocaleString("en-US")} TP for a ${tier.name} tile.` };
+        if (s.balance < tier.cost) return { ok: false, message: `You need ${tier.cost.toLocaleString("en-US")} TP for ${/^[AEIOU]/.test(tier.name) ? "an" : "a"} ${tier.name} tile.` };
         set({ busy: true });
         try {
           const minted = await rialo.mintTile(address, rarity);
@@ -128,7 +127,8 @@ export const usePoints = create<PointsState>()(
     }),
     {
       name: "rialtycoon-points",
-      version: 1,
+      version: 2,
+      migrate: (persisted) => ({ ...(persisted as object), source: "local" }) as never,
       partialize: ({ busy: _busy, ...rest }) => rest,
     },
   ),

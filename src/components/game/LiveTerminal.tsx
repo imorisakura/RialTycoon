@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { ledger, useLedger } from "@/lib/ledger/client";
 import { Rolling } from "@/components/ui/Rolling";
 import { useMemo, useState } from "react";
 import { AssetLogo } from "@/components/ui/Icons";
@@ -120,17 +121,20 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
     if (closed) return "The US market is closed. Stocks and ETFs trade 9:30 to 16:00 New York time.";
     return null;
   };
-  const doBuy = () => {
+  const server = useLedger((s) => s.mode === "server");
+  const busy = useLedger((s) => s.busy);
+  const doBuy = async () => {
     const why = guard();
     if (why) return toast(why, "error");
-    const r = live.buy(selected, amount, quote!);
+    // Server mode fills at the server's quote, which can differ slightly from the streamed price.
+    const r = server ? await ledger.order(selected, "buy", amount) : live.buy(selected, amount, quote!);
     toast(r.message, r.ok ? "ok" : "error");
   };
   const doSell = async () => {
     const why = guard();
     if (why) return toast(why, "error");
     if (gated && !(await gate.require("large-sell"))) return toast("Large sell cancelled. 2FA was not completed.", "error");
-    const r = useLive.getState().sell(selected, amount, data.quotes[selected] ?? quote!);
+    const r = server ? await ledger.order(selected, "sell", amount) : useLive.getState().sell(selected, amount, data.quotes[selected] ?? quote!);
     toast(r.message, r.ok ? "ok" : "error");
   };
 
@@ -200,10 +204,10 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
           </div>
           {gated && heldValue > 0 && <p className="mt-2 text-xs text-gold">Selling more than {fmt(threshold, 0)} $RIALO needs 2FA</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <motion.button whileTap={{ scale: 0.96 }} onClick={doBuy} className="rounded-control bg-up py-2.5 font-semibold text-black">
+            <motion.button whileTap={{ scale: 0.96 }} onClick={doBuy} disabled={busy} className="rounded-control bg-up py-2.5 font-semibold text-black disabled:opacity-60">
               Buy
             </motion.button>
-            <motion.button whileTap={{ scale: 0.96 }} onClick={doSell} disabled={!held} className="rounded-control bg-down py-2.5 font-semibold text-white disabled:opacity-40">
+            <motion.button whileTap={{ scale: 0.96 }} onClick={doSell} disabled={!held || busy} className="rounded-control bg-down py-2.5 font-semibold text-white disabled:opacity-40">
               Sell
             </motion.button>
           </div>
@@ -341,12 +345,16 @@ function NewsFeed() {
 export function LivePortfolio({ data }: { data: LiveData }) {
   const live = useLive();
   const toast = useToast();
+  const server = useLedger((s) => s.mode === "server");
   const entries = Object.entries(live.holdings);
   const nw = liveNetWorth(live, data.quotes);
   return (
     <Panel
       title="Live portfolio"
       right={
+        server ? (
+          <span className="text-xs text-muted">Recorded on the server</span>
+        ) : (
         <button
           onClick={() => {
             if (confirm("Reset your Live account to 10,000 $RIALO and clear all positions?")) {
@@ -358,6 +366,7 @@ export function LivePortfolio({ data }: { data: LiveData }) {
         >
           Reset account
         </button>
+        )
       }
     >
       <p className="mb-4 text-sm text-muted">

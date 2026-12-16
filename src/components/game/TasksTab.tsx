@@ -20,6 +20,7 @@ import {
   type TaskMode,
 } from "@/lib/game/tasks-store";
 import { POINTS, checkInPoints, usePoints } from "@/lib/game/points-store";
+import { ledger, useLedger } from "@/lib/ledger/client";
 import { Panel } from "./bits";
 
 const taskPoints = (t: TaskDef) => (t.period === "daily" ? POINTS.dailyTask : POINTS.weeklyTask);
@@ -59,11 +60,19 @@ export function TasksTab({ mode }: { mode: TaskMode }) {
   const daily = tasks.filter((t) => t.period === "daily");
   const weekly = tasks.filter((t) => t.period === "weekly");
 
-  const claim = (t: TaskDef) => {
+  const server = useLedger((s) => s.mode === "server");
+
+  const claim = async (t: TaskDef) => {
+    if (server && t.server) {
+      const r = await ledger.claim(t.id);
+      return toast(r.message, r.ok ? "ok" : "error");
+    }
     const reward = useTasks.getState().claim(t.id);
     if (reward == null) return;
     const to: TaskMode = t.mode === "any" ? mode : t.mode;
     pay(to, reward, t.title.toLowerCase());
+    // In server mode only tasks the server can verify pay Tycoon Points.
+    if (server) return toast(`+${fmt(reward, 0)} $RIALO paid into your ${ACCOUNT[to]} account.`, "ok");
     usePoints.getState().award(taskPoints(t), `Task: ${t.title}`);
     toast(`+${fmt(reward, 0)} $RIALO paid into your ${ACCOUNT[to]} account, +${taskPoints(t)} TP.`, "ok");
   };
@@ -73,14 +82,16 @@ export function TasksTab({ mode }: { mode: TaskMode }) {
       <CheckInPanel mode={mode} now={now} />
       <div className="space-y-3">
         <Panel title="Daily tasks" right={<span className="text-xs text-muted">Resets in {until(nextDailyReset(now), now)}</span>}>
-          <TaskList tasks={daily} onClaim={claim} />
+          <TaskList tasks={daily} onClaim={claim} server={server} />
         </Panel>
         <Panel title="Weekly tasks" right={<span className="text-xs text-muted">Resets in {until(nextWeeklyReset(now), now)}</span>}>
-          <TaskList tasks={weekly} onClaim={claim} />
+          <TaskList tasks={weekly} onClaim={claim} server={server} />
         </Panel>
         <p className="px-1 text-xs text-muted">
           Rewards are play money (1 $RIALO = 1 USD) paid into your {ACCOUNT[mode]} account. Days reset at 00:00 UTC, weeks on Monday.
           Switch modes to see the {mode === "live" ? "Simulation Season" : "Live Market"} tasks.
+          {server &&
+            " Check-ins and Live Market tasks are recorded on the server, and check-in rewards go to your Live Market account. Simulation Season runs in your browser, so its tasks pay $RIALO but no TP."}
         </p>
       </div>
     </div>
@@ -96,8 +107,14 @@ function CheckInPanel({ mode, now }: { mode: TaskMode; now: number }) {
   const alive = lastCheckIn === dayKey(now) || lastCheckIn === dayKey(now - 86_400_000);
   const streak = alive ? storedStreak : 0;
   const reward = checkInReward(streak + 1);
+  const server = useLedger((s) => s.mode === "server");
+  const busy = useLedger((s) => s.busy);
 
-  const checkIn = () => {
+  const checkIn = async () => {
+    if (server) {
+      const res = await ledger.checkIn();
+      return toast(res.message, res.ok ? "ok" : "error");
+    }
     const r = useTasks.getState().checkIn();
     if (!r) return;
     pay(mode, r.reward, `day ${r.streak} check-in`);
@@ -133,7 +150,7 @@ function CheckInPanel({ mode, now }: { mode: TaskMode; now: number }) {
       </ol>
       <button
         onClick={checkIn}
-        disabled={done}
+        disabled={done || busy}
         className="tx mt-4 w-full rounded-control bg-gold px-4 py-2.5 font-semibold text-black disabled:bg-panel-2 disabled:text-muted"
       >
         {done ? "Checked in today" : `Check in for ${fmt(reward, 0)} $RIALO + ${checkInPoints(streak + 1)} TP`}
@@ -145,7 +162,8 @@ function CheckInPanel({ mode, now }: { mode: TaskMode; now: number }) {
   );
 }
 
-function TaskList({ tasks, onClaim }: { tasks: TaskDef[]; onClaim: (t: TaskDef) => void }) {
+function TaskList({ tasks, onClaim, server }: { tasks: TaskDef[]; onClaim: (t: TaskDef) => void; server: boolean }) {
+  const busy = useLedger((s) => s.busy);
   const progress = useTasks((s) => s.progress);
   const claimed = useTasks((s) => s.claimed);
   const s = { progress, claimed };
@@ -177,13 +195,13 @@ function TaskList({ tasks, onClaim }: { tasks: TaskDef[]; onClaim: (t: TaskDef) 
                   <CheckIcon className="h-4 w-4" /> Claimed
                 </span>
               ) : ready ? (
-                <button onClick={() => onClaim(t)} className="tx rounded-control bg-gold px-3 py-1.5 text-sm font-semibold text-black">
+                <button onClick={() => onClaim(t)} disabled={busy} className="tx rounded-control bg-gold px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-60">
                   Claim +{fmt(t.reward, 0)}
                 </button>
               ) : (
                 <span className="tabular text-sm text-gold">+{fmt(t.reward, 0)} $RIALO</span>
               )}
-              {!isClaimed && <p className="tabular mt-1 text-xs text-muted">+{taskPoints(t)} TP</p>}
+              {!isClaimed && (!server || t.server) && <p className="tabular mt-1 text-xs text-muted">+{taskPoints(t)} TP</p>}
             </div>
           </li>
         );

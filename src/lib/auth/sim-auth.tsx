@@ -68,6 +68,7 @@ export function SimAuthProvider({ children }: { children: ReactNode }) {
         setSignInOpen(true);
       },
       logout: async () => save({ ...state, user: null }),
+      getToken: async () => null,
       verifySession: async () => ({ verified: false, detail: "Simulated sign-in: no Google id_token exists to verify" }),
       mfa: {
         enrolled: state.enrolled,

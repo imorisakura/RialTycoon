@@ -115,12 +115,38 @@ Privy creates the embedded wallet **after** the first login, not during it. The 
 | Legendary | 6 | #002 to #007 (spell TYCOON) | 6,000 TP |
 | Mythic | 1 | #001 | 12,000 TP |
 
-The token inside a rarity is drawn at random from the unminted ones. Mints go through `rialo.mintTile` on the mock adapter and the supply ledger lives in the browser, so tiles are not on-chain NFTs and supply is not shared between players yet. A real mint needs a deployed collection on Rialo and a server or chain record for supply.
+The token inside a rarity is drawn at random from the unminted ones. Tiles are not on-chain NFTs yet: minting on Rialo is a later phase.
+
+## Server ledger (Phase 1)
+
+When a Postgres database is connected and real Google sign-in (Privy) is on, the server becomes the source of truth. Without a database the game runs exactly as before, fully in the browser.
+
+| Recorded on the server | Still in the browser |
+|---|---|
+| Live Market cash, holdings and orders (filled at the server quote, stocks refused while the US market is closed, 20 orders a minute) | Simulation Season (prices, cycles, auctions) and its tasks, which pay $RIALO but no TP |
+| Daily check-in and streak (server UTC day) | MFA policy for large sells, which is still checked in the client |
+| Live Market tasks and weekly tasks, claimed once per period | Device trust and Security Center |
+| Tycoon Points balance, daily cap and ledger | |
+| Vault Tiles: the 555 tokens and their owners, one shared supply for every player | |
+
+How it works:
+
+- Every `/api/ledger/*` call carries the Privy access token. The server verifies it against Privy's JWKS and uses the `sub` (Privy user id) as the player id. The client never sends a balance or a price.
+- Each action runs in one transaction that locks the player row. A tile is picked with `for update skip locked`, so two players can never get the same token and the 555 supply cannot be exceeded.
+- TP and tiles earned in the browser before the database was connected are not migrated: every player starts from zero on the server.
+
+Setup on Vercel:
+
+1. Project, **Storage**, add a Postgres database from the Marketplace (for example Neon) and connect it to the project. It sets `DATABASE_URL` or `POSTGRES_URL` (both are read, server only, never `NEXT_PUBLIC_`).
+2. Redeploy. Tables are created and the 555 tiles seeded on the first request.
+3. `GET /api/ledger/status` returns `{"enabled":true}` once the database and the Privy app ID are both present.
+
+For local work set `DATABASE_URL` in `.env.local` to any Postgres 14+ database.
 
 ## What is still simulated or unverified
 
 - All prices, balances, yield, rivals, the faucet grant and the auction reveal (mock adapter).
-- Task progress, Tycoon Points and Vault Tile mints are stored in the browser (`localStorage`), per Google account.
+- Without a database: task progress, Tycoon Points and Vault Tile mints are stored in the browser (`localStorage`), per Google account. With a database, see Server ledger above.
 - The session key step and withdrawals (withdraw runs the 2FA gate, then explains it is disabled until devnet is verified).
 - Device trust is kept in the browser (`localStorage`); Security Center "revoke" resets that list.
 - TOTP limits (5-minute code, 4 wrong attempts) are enforced by the simulated flow. With a real app ID the code entry happens in Privy's own MFA modal, so confirm those limits in Privy's settings.

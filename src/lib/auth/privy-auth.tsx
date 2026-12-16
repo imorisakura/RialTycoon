@@ -101,6 +101,7 @@ function PrivyBridge({ children }: { children: ReactNode }) {
         }
       },
       logout: () => logout(),
+      getToken: () => getAccessToken(),
       async verifySession() {
         const token = await getAccessToken();
         if (!token) return { verified: false, detail: "No Privy access token" };

@@ -30,6 +30,8 @@ export interface AuthApi {
   login: () => void | Promise<void>;
   logout: () => Promise<void>;
   verifySession: () => Promise<SessionCheck>;
+  /** Access token for the game's own API, or null in simulated sign-in. */
+  getToken: () => Promise<string | null>;
   mfa: {
     enrolled: MfaMethod[];
     enroll: () => Promise<void>;

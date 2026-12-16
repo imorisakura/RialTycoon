@@ -18,6 +18,7 @@ import { AuctionTab, LeaderboardTab, PortfolioTab } from "./Tabs";
 import { TasksTab } from "./TasksTab";
 import { CollectionTab } from "./CollectionTab";
 import { usePoints } from "@/lib/game/points-store";
+import { ledger } from "@/lib/ledger/client";
 import { claimableCount, useTasks } from "@/lib/game/tasks-store";
 
 type Mode = "live" | "season";
@@ -84,6 +85,10 @@ function Terminal() {
   const ensurePoints = usePoints((s) => s.ensureOwner);
   useEffect(() => ensurePoints(user.id), [ensurePoints, user.id]);
   const points = usePoints((s) => s.balance);
+  // Server ledger when it is configured and sign-in is real; otherwise the browser simulation.
+  useEffect(() => {
+    void ledger.init(auth.mode, user.id, auth.getToken);
+  }, [auth.mode, user.id, auth.getToken]);
   const waiting = useTasks((s) => claimableCount(s, mode));
 
   const setMode = (m: Mode) => {
