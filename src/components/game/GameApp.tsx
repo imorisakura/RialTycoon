@@ -15,11 +15,13 @@ import { useLiveMarket } from "@/lib/market/useLiveMarket";
 import { LiveDashboard, LivePortfolio, LivePricesBadge, LiveStatus } from "./LiveTerminal";
 import { Dashboard } from "./Dashboard";
 import { AuctionTab, LeaderboardTab, PortfolioTab } from "./Tabs";
+import { TasksTab } from "./TasksTab";
+import { claimableCount, useTasks } from "@/lib/game/tasks-store";
 
 type Mode = "live" | "season";
 const TABS = {
-  live: ["Markets", "Portfolio"],
-  season: ["Dashboard", "Portfolio", "Auction", "Leaderboard"],
+  live: ["Markets", "Portfolio", "Tasks"],
+  season: ["Dashboard", "Portfolio", "Auction", "Leaderboard", "Tasks"],
 } as const;
 type Tab = (typeof TABS)[Mode][number];
 const MODE_KEY = "rt-mode";
@@ -75,6 +77,9 @@ function Terminal() {
     } catch {}
   }, []);
   useEffect(() => ensureLive(user.id), [ensureLive, user.id]);
+  const ensureTasks = useTasks((s) => s.ensureOwner);
+  useEffect(() => ensureTasks(user.id), [ensureTasks, user.id]);
+  const waiting = useTasks((s) => claimableCount(s, mode));
 
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -114,9 +119,14 @@ function Terminal() {
                 key={t}
                 onClick={() => setTab(t)}
                 aria-current={tab === t}
-                className={`rounded-control px-3 py-1.5 text-sm ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
+                className={`inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
               >
                 {t}
+                {t === "Tasks" && waiting > 0 && (
+                  <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-xs font-semibold text-black" aria-label={`${waiting} rewards to claim`}>
+                    {waiting}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -139,6 +149,7 @@ function Terminal() {
             <LiveStatus data={liveData} />
             {tab === "Markets" && <LiveDashboard data={liveData} />}
             {tab === "Portfolio" && <LivePortfolio data={liveData} />}
+            {tab === "Tasks" && <TasksTab mode="live" />}
           </>
         ) : ready ? (
           <>
@@ -147,6 +158,7 @@ function Terminal() {
             {tab === "Portfolio" && <PortfolioTab />}
             {tab === "Auction" && <AuctionTab />}
             {tab === "Leaderboard" && <LeaderboardTab />}
+            {tab === "Tasks" && <TasksTab mode="season" />}
           </>
         ) : (
           <p className="py-20 text-center text-muted">Setting up your account…</p>

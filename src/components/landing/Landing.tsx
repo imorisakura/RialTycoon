@@ -201,12 +201,14 @@ export function Landing() {
   );
 }
 
+/** Brand mark: one split-flap tile from the quote board, showing an R cut by the flap hinge. */
 export function CoinMark({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="var(--color-gold)" />
-      <circle cx="12" cy="12" r="8.4" fill="none" stroke="var(--color-gold-deep)" strokeWidth="1" />
-      <path d="M9.2 16.5V7.5h3.4a2.6 2.6 0 0 1 0 5.2H9.2m3.2 0 2.6 3.8" fill="none" stroke="#2a1f08" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M1.5 11.6V6.5a5 5 0 0 1 5-5h11a5 5 0 0 1 5 5v5.1z" fill="#20242b" />
+      <path d="M1.5 12.4v5.1a5 5 0 0 0 5 5h11a5 5 0 0 0 5-5v-5.1z" fill="#16181d" />
+      <path d="M8.75 17.5v-11h4.25a3.1 3.1 0 0 1 0 6.2H8.75m4.1 0 3.4 4.8" fill="none" stroke="var(--color-gold)" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M1.5 12h21" stroke="var(--color-bg)" strokeWidth="0.8" />
     </svg>
   );
 }

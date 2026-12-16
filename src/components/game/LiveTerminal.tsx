@@ -312,7 +312,7 @@ function NewsFeed() {
       <ul className="h-full space-y-2 overflow-auto pr-1 max-lg:max-h-[420px]">
         {trades.slice(0, 3).map((t) => (
           <li key={t.id} className="rounded-panel border border-line bg-panel-2 p-3">
-            <p className="text-xs text-faint">Your trade</p>
+            <p className="text-xs text-faint">{t.reward ? "Task reward" : "Your trade"}</p>
             <p className="mt-1 text-sm">{t.text}</p>
           </li>
         ))}

@@ -13,6 +13,7 @@ import {
   type AssetId,
   type EventSource,
 } from "./data";
+import { useTasks } from "./tasks-store";
 
 export type FeedKind = "event" | "trade" | "yield" | "system" | "auction";
 
@@ -104,6 +105,8 @@ export interface GameState {
   placeBid: (amount: number) => { ok: boolean; message: string };
   settleAuction: () => Promise<void>;
   setMfaThreshold: (n: number) => void;
+  /** Credits a task reward (play money) and logs it in the feed. */
+  bonus: (amount: number, title: string) => void;
   resetForSignOut: () => void;
 }
 
@@ -174,6 +177,7 @@ export const useGame = create<GameState>()(
           holdings: { ...s.holdings, [id]: { qty: h.qty + qty, cost: h.cost + total } },
           feed: [{ id: uid(), kind: "trade" as const, header: `CYCLE ${s.cycle} · TRADE (SIMULATION)`, title: msg }, ...s.feed].slice(0, 60),
         });
+        useTasks.getState().record({ type: "trade", mode: "season", side: "buy" });
         return { ok: true, message: msg };
       },
 
@@ -194,6 +198,7 @@ export const useGame = create<GameState>()(
           holdings,
           feed: [{ id: uid(), kind: "trade" as const, header: `CYCLE ${s.cycle} · TRADE (SIMULATION)`, title: msg }, ...s.feed].slice(0, 60),
         });
+        useTasks.getState().record({ type: "trade", mode: "season", side: "sell" });
         return { ok: true, message: msg };
       },
 
@@ -253,6 +258,7 @@ export const useGame = create<GameState>()(
           feed: [...entries.reverse(), ...s.feed].slice(0, 60),
           busy: false,
         });
+        useTasks.getState().record({ type: "cycle" });
       },
 
       placeBid(amount) {
@@ -276,6 +282,7 @@ export const useGame = create<GameState>()(
             ...s.feed,
           ].slice(0, 60),
         });
+        useTasks.getState().record({ type: "bid" });
         return { ok: true, message: `Sealed bid of ${fmt(amount, 0)} $RIALO placed.` };
       },
 
@@ -314,6 +321,14 @@ export const useGame = create<GameState>()(
 
       setMfaThreshold(n) {
         if (Number.isFinite(n) && n >= 0) set({ mfaThreshold: n });
+      },
+
+      bonus(amount, title) {
+        const s = get();
+        set({
+          cash: Math.round((s.cash + amount) * 100) / 100,
+          feed: [{ id: uid(), kind: "system" as const, header: `CYCLE ${s.cycle} · TASK REWARD (SIMULATION)`, title }, ...s.feed].slice(0, 60),
+        });
       },
 
       resetForSignOut() {

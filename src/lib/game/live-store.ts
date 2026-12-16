@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { LIVE_BY_ID, type LiveQuote } from "@/lib/market/universe";
 import { fmt } from "./store";
+import { useTasks } from "./tasks-store";
 
 /** Live Market account: play money (1 $RIALO = 1 USD) traded at live quotes. Separate from Simulation Season. */
 export const LIVE_GRANT = 10_000;
@@ -17,6 +18,8 @@ export interface LiveTrade {
   id: string;
   at: number;
   text: string;
+  /** A task reward rather than an order. */
+  reward?: boolean;
 }
 
 interface LiveState {
@@ -29,6 +32,8 @@ interface LiveState {
   buy: (id: string, amount: number, quote: LiveQuote) => { ok: boolean; message: string };
   sell: (id: string, amount: number, quote: LiveQuote) => { ok: boolean; message: string };
   reset: () => void;
+  /** Credits a task reward (play money) and logs it with the trades. */
+  bonus: (amount: number, text: string) => void;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -66,6 +71,7 @@ export const useLive = create<LiveState>()(
           holdings: { ...s.holdings, [id]: { qty: h.qty + qty, cost: h.cost + amount } },
           trades: [{ id: uid(), at: Date.now(), text }, ...s.trades].slice(0, 50),
         });
+        useTasks.getState().record({ type: "trade", mode: "live", side: "buy", category: a.category });
         return { ok: true, message: text };
       },
 
@@ -84,7 +90,13 @@ export const useLive = create<LiveState>()(
         else holdings[id] = { qty: h.qty - qty, cost: h.cost * ((h.qty - qty) / h.qty) };
         const text = `Sold ${qtyFmt(qty)} ${a.ticker} at ${fmt(quote.price, quote.price < 1 ? 4 : 2)} for ${fmt(proceeds)} $RIALO`;
         set({ cash: r2(s.cash + proceeds), holdings, trades: [{ id: uid(), at: Date.now(), text }, ...s.trades].slice(0, 50) });
+        useTasks.getState().record({ type: "trade", mode: "live", side: "sell", category: a.category });
         return { ok: true, message: text };
+      },
+
+      bonus(amount, text) {
+        const s = get();
+        set({ cash: r2(s.cash + amount), trades: [{ id: uid(), at: Date.now(), text, reward: true }, ...s.trades].slice(0, 50) });
       },
 
       reset() {
