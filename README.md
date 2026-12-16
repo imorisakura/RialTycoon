@@ -100,9 +100,27 @@ Privy creates the embedded wallet **after** the first login, not during it. The 
 | Yield & cycle timing | Scheduled transactions |
 | Google identity | Rialo Identity |
 
+## Tasks, Tycoon Points and Vault Tiles
+
+- **Tasks** tab (both modes): a daily check-in whose reward grows with the streak (50 to 200 $RIALO), three daily tasks per mode and weekly tasks. Days reset at 00:00 UTC, weeks on Monday. $RIALO rewards are play money paid into the account of that mode.
+- **Tycoon Points (TP)** are earned by playing: +5 per order (Live Market orders from 25 $RIALO), +2 per cycle, +10 per sealed bid, up to 300 TP a day from those; plus +15 to +45 per check-in, +25 per daily task and +100 per weekly task. TP is separate from $RIALO, so it never changes net worth or the leaderboard.
+- **Vault Tiles** (Collection tab): a collection of 555 split-flap tiles exchanged for TP by rarity.
+
+| Rarity | Supply | Token numbers | Cost |
+|---|---|---|---|
+| Common | 300 | #256 to #555 | 150 TP |
+| Uncommon | 150 | #106 to #255 | 400 TP |
+| Rare | 70 | #036 to #105 | 1,000 TP |
+| Epic | 28 | #008 to #035 | 2,500 TP |
+| Legendary | 6 | #002 to #007 (spell TYCOON) | 6,000 TP |
+| Mythic | 1 | #001 | 12,000 TP |
+
+The token inside a rarity is drawn at random from the unminted ones. Mints go through `rialo.mintTile` on the mock adapter and the supply ledger lives in the browser, so tiles are not on-chain NFTs and supply is not shared between players yet. A real mint needs a deployed collection on Rialo and a server or chain record for supply.
+
 ## What is still simulated or unverified
 
 - All prices, balances, yield, rivals, the faucet grant and the auction reveal (mock adapter).
+- Task progress, Tycoon Points and Vault Tile mints are stored in the browser (`localStorage`), per Google account.
 - The session key step and withdrawals (withdraw runs the 2FA gate, then explains it is disabled until devnet is verified).
 - Device trust is kept in the browser (`localStorage`); Security Center "revoke" resets that list.
 - TOTP limits (5-minute code, 4 wrong attempts) are enforced by the simulated flow. With a real app ID the code entry happens in Privy's own MFA modal, so confirm those limits in Privy's settings.

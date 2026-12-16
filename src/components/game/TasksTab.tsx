@@ -19,7 +19,10 @@ import {
   type TaskDef,
   type TaskMode,
 } from "@/lib/game/tasks-store";
+import { POINTS, checkInPoints, usePoints } from "@/lib/game/points-store";
 import { Panel } from "./bits";
+
+const taskPoints = (t: TaskDef) => (t.period === "daily" ? POINTS.dailyTask : POINTS.weeklyTask);
 
 const ACCOUNT: Record<TaskMode, string> = { live: "Live Market", season: "Simulation Season" };
 
@@ -61,7 +64,8 @@ export function TasksTab({ mode }: { mode: TaskMode }) {
     if (reward == null) return;
     const to: TaskMode = t.mode === "any" ? mode : t.mode;
     pay(to, reward, t.title.toLowerCase());
-    toast(`+${fmt(reward, 0)} $RIALO paid into your ${ACCOUNT[to]} account.`, "ok");
+    usePoints.getState().award(taskPoints(t), `Task: ${t.title}`);
+    toast(`+${fmt(reward, 0)} $RIALO paid into your ${ACCOUNT[to]} account, +${taskPoints(t)} TP.`, "ok");
   };
 
   return (
@@ -97,7 +101,8 @@ function CheckInPanel({ mode, now }: { mode: TaskMode; now: number }) {
     const r = useTasks.getState().checkIn();
     if (!r) return;
     pay(mode, r.reward, `day ${r.streak} check-in`);
-    toast(`Checked in. Day ${r.streak} streak, +${fmt(r.reward, 0)} $RIALO.`, "ok");
+    usePoints.getState().award(checkInPoints(r.streak), `Day ${r.streak} check-in`);
+    toast(`Checked in. Day ${r.streak} streak, +${fmt(r.reward, 0)} $RIALO and +${checkInPoints(r.streak)} TP.`, "ok");
   };
 
   // Position in the 7-day strip; the strip repeats past the cap.
@@ -131,7 +136,7 @@ function CheckInPanel({ mode, now }: { mode: TaskMode; now: number }) {
         disabled={done}
         className="tx mt-4 w-full rounded-control bg-gold px-4 py-2.5 font-semibold text-black disabled:bg-panel-2 disabled:text-muted"
       >
-        {done ? "Checked in today" : `Check in for ${fmt(reward, 0)} $RIALO`}
+        {done ? "Checked in today" : `Check in for ${fmt(reward, 0)} $RIALO + ${checkInPoints(streak + 1)} TP`}
       </button>
       <p className="mt-3 text-xs text-muted">
         The reward grows by 25 each day you return, up to {fmt(checkInReward(STREAK_CAP), 0)} $RIALO. Miss a day and the streak starts over.
@@ -178,6 +183,7 @@ function TaskList({ tasks, onClaim }: { tasks: TaskDef[]; onClaim: (t: TaskDef) 
               ) : (
                 <span className="tabular text-sm text-gold">+{fmt(t.reward, 0)} $RIALO</span>
               )}
+              {!isClaimed && <p className="tabular mt-1 text-xs text-muted">+{taskPoints(t)} TP</p>}
             </div>
           </li>
         );

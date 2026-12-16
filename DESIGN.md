@@ -20,7 +20,7 @@ separation, nothing under 12px that carries meaning.
 | One family, Geist Sans, tabular numerals everywhere a number changes | A board needs aligned, steady figures. One family keeps the numbers the loudest thing. |
 | Geist Mono only for ticker symbols | Exchange symbols are codes; nothing else is set in mono. |
 | Green `#2ebd85` up, red `#f6465d` down | Market convention. Colour carries direction and is always paired with a sign or arrow. |
-| Gold `#d4a84b` only for the vault coin, $RIALO and the primary action | The vault is the game's one object; gold marks it and the button that enters it. |
+| Gold `#d4a84b` only for the vault coin, $RIALO and the primary action | The vault is the game's one object; gold marks it and the button that enters it. Vault Tiles use gold only on the vault-grade rarities (Epic trim, Legendary letter, Mythic tile). |
 | Price changes roll digit by digit (600ms) and tint once | A split-flap board is how a quote board shows that a number changed. |
 | Radii: 6px controls, 10px panels | Two values, used consistently. |
 | Durations: 120ms state, 240ms enter/exit, 600ms digit roll. Easing: `cubic-bezier(0.2, 0, 0, 1)` | Three durations and one curve are a system; the opening's scroll timeline is scrubbed by the user and exempt. |

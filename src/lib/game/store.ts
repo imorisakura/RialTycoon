@@ -13,7 +13,7 @@ import {
   type AssetId,
   type EventSource,
 } from "./data";
-import { useTasks } from "./tasks-store";
+import { track } from "./activity";
 
 export type FeedKind = "event" | "trade" | "yield" | "system" | "auction";
 
@@ -177,7 +177,7 @@ export const useGame = create<GameState>()(
           holdings: { ...s.holdings, [id]: { qty: h.qty + qty, cost: h.cost + total } },
           feed: [{ id: uid(), kind: "trade" as const, header: `CYCLE ${s.cycle} · TRADE (SIMULATION)`, title: msg }, ...s.feed].slice(0, 60),
         });
-        useTasks.getState().record({ type: "trade", mode: "season", side: "buy" });
+        track({ type: "trade", mode: "season", side: "buy", amount: total });
         return { ok: true, message: msg };
       },
 
@@ -198,7 +198,7 @@ export const useGame = create<GameState>()(
           holdings,
           feed: [{ id: uid(), kind: "trade" as const, header: `CYCLE ${s.cycle} · TRADE (SIMULATION)`, title: msg }, ...s.feed].slice(0, 60),
         });
-        useTasks.getState().record({ type: "trade", mode: "season", side: "sell" });
+        track({ type: "trade", mode: "season", side: "sell", amount: total });
         return { ok: true, message: msg };
       },
 
@@ -258,7 +258,7 @@ export const useGame = create<GameState>()(
           feed: [...entries.reverse(), ...s.feed].slice(0, 60),
           busy: false,
         });
-        useTasks.getState().record({ type: "cycle" });
+        track({ type: "cycle" });
       },
 
       placeBid(amount) {
@@ -282,7 +282,7 @@ export const useGame = create<GameState>()(
             ...s.feed,
           ].slice(0, 60),
         });
-        useTasks.getState().record({ type: "bid" });
+        track({ type: "bid" });
         return { ok: true, message: `Sealed bid of ${fmt(amount, 0)} $RIALO placed.` };
       },
 

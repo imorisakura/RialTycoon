@@ -1,5 +1,17 @@
 import { ASSETS, ASSET_BY_ID, ASSET_CLASSES, WORLD_EVENTS, type AssetId } from "@/lib/game/data";
+import { RARITY_BY_ID } from "@/lib/game/collection";
 import type { PriceTick, RialoAdapter, SealedBid } from "./adapter";
+
+/** Stand-in for the collection's on-chain mint record. It lives in this browser only. */
+const TILE_LEDGER = "rialtycoon-sim-tiles";
+function readLedger(): number[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TILE_LEDGER) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((n) => Number.isInteger(n)) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Standard normal sample (Box-Muller). */
 function gaussian() {
@@ -46,5 +58,23 @@ export const mockAdapter: RialoAdapter = {
     const tied = bids.filter((b) => b.amount === top);
     // Tie-break stands in for TEE randomness.
     return tied[Math.floor(Math.random() * tied.length)];
+  },
+
+  async mintTile(address, rarity) {
+    const tier = RARITY_BY_ID[rarity];
+    const minted = new Set(readLedger());
+    const open: number[] = [];
+    for (let id = tier.first; id <= tier.last; id++) if (!minted.has(id)) open.push(id);
+    if (!open.length) return null;
+    // Random draw stands in for TEE randomness.
+    const tokenId = open[Math.floor(Math.random() * open.length)];
+    try {
+      localStorage.setItem(TILE_LEDGER, JSON.stringify([...minted, tokenId]));
+    } catch {}
+    return { tokenId, reference: `sim-mint-${tokenId}-${address.slice(-6)}-${Date.now().toString(36)}` };
+  },
+
+  async mintedTiles() {
+    return readLedger();
   },
 };

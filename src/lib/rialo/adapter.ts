@@ -15,8 +15,10 @@
  *   auction, loot -> TEE randomness + confidential execution
  *   yield, cycles -> scheduled transactions
  *   player login  -> Rialo Identity
+ *   Vault Tiles   -> NFT mint of a fixed 555-token collection
  */
 import type { AssetId, WorldEvent } from "@/lib/game/data";
+import type { Rarity } from "@/lib/game/collection";
 
 export interface PriceTick {
   prices: Record<AssetId, number>;
@@ -38,6 +40,10 @@ export interface RialoAdapter {
   nextCycle(prev: Record<AssetId, number>, cycle: number): Promise<PriceTick>;
   /** Resolve sealed bids. Would run in a TEE with verifiable randomness for ties. */
   resolveAuction(bids: SealedBid[]): Promise<SealedBid | null>;
+  /** Mint one Vault Tile of a rarity, drawn from the unminted tokens. Null when that rarity is sold out. */
+  mintTile(address: string, rarity: Rarity): Promise<{ tokenId: number; reference: string } | null>;
+  /** Token numbers minted so far, across the whole collection. */
+  mintedTiles(): Promise<number[]>;
 }
 
 export { mockAdapter as rialo } from "./mock";

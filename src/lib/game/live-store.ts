@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { LIVE_BY_ID, type LiveQuote } from "@/lib/market/universe";
 import { fmt } from "./store";
-import { useTasks } from "./tasks-store";
+import { track } from "./activity";
 
 /** Live Market account: play money (1 $RIALO = 1 USD) traded at live quotes. Separate from Simulation Season. */
 export const LIVE_GRANT = 10_000;
@@ -71,7 +71,7 @@ export const useLive = create<LiveState>()(
           holdings: { ...s.holdings, [id]: { qty: h.qty + qty, cost: h.cost + amount } },
           trades: [{ id: uid(), at: Date.now(), text }, ...s.trades].slice(0, 50),
         });
-        useTasks.getState().record({ type: "trade", mode: "live", side: "buy", category: a.category });
+        track({ type: "trade", mode: "live", side: "buy", category: a.category, amount });
         return { ok: true, message: text };
       },
 
@@ -90,7 +90,7 @@ export const useLive = create<LiveState>()(
         else holdings[id] = { qty: h.qty - qty, cost: h.cost * ((h.qty - qty) / h.qty) };
         const text = `Sold ${qtyFmt(qty)} ${a.ticker} at ${fmt(quote.price, quote.price < 1 ? 4 : 2)} for ${fmt(proceeds)} $RIALO`;
         set({ cash: r2(s.cash + proceeds), holdings, trades: [{ id: uid(), at: Date.now(), text }, ...s.trades].slice(0, 50) });
-        useTasks.getState().record({ type: "trade", mode: "live", side: "sell", category: a.category });
+        track({ type: "trade", mode: "live", side: "sell", category: a.category, amount: proceeds });
         return { ok: true, message: text };
       },
 

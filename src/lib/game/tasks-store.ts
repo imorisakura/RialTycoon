@@ -11,7 +11,7 @@ import { persist } from "zustand/middleware";
 export type TaskMode = "live" | "season";
 export type TaskPeriod = "daily" | "weekly";
 export type TaskEvent =
-  | { type: "trade"; mode: TaskMode; side: "buy" | "sell"; category?: string }
+  | { type: "trade"; mode: TaskMode; side: "buy" | "sell"; category?: string; amount?: number }
   | { type: "cycle" }
   | { type: "bid" };
 

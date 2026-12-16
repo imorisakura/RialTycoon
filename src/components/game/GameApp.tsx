@@ -16,12 +16,14 @@ import { LiveDashboard, LivePortfolio, LivePricesBadge, LiveStatus } from "./Liv
 import { Dashboard } from "./Dashboard";
 import { AuctionTab, LeaderboardTab, PortfolioTab } from "./Tabs";
 import { TasksTab } from "./TasksTab";
+import { CollectionTab } from "./CollectionTab";
+import { usePoints } from "@/lib/game/points-store";
 import { claimableCount, useTasks } from "@/lib/game/tasks-store";
 
 type Mode = "live" | "season";
 const TABS = {
-  live: ["Markets", "Portfolio", "Tasks"],
-  season: ["Dashboard", "Portfolio", "Auction", "Leaderboard", "Tasks"],
+  live: ["Markets", "Portfolio", "Tasks", "Collection"],
+  season: ["Dashboard", "Portfolio", "Auction", "Leaderboard", "Tasks", "Collection"],
 } as const;
 type Tab = (typeof TABS)[Mode][number];
 const MODE_KEY = "rt-mode";
@@ -79,6 +81,9 @@ function Terminal() {
   useEffect(() => ensureLive(user.id), [ensureLive, user.id]);
   const ensureTasks = useTasks((s) => s.ensureOwner);
   useEffect(() => ensureTasks(user.id), [ensureTasks, user.id]);
+  const ensurePoints = usePoints((s) => s.ensureOwner);
+  useEffect(() => ensurePoints(user.id), [ensurePoints, user.id]);
+  const points = usePoints((s) => s.balance);
   const waiting = useTasks((s) => claimableCount(s, mode));
 
   const setMode = (m: Mode) => {
@@ -131,7 +136,14 @@ function Terminal() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <button onClick={() => setInfoOpen(true)} className="hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink sm:block">
+            <button
+              onClick={() => setTab("Collection")}
+              className="tx rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink"
+              aria-label={`${points} Tycoon Points, open the collection`}
+            >
+              <span className="tabular font-semibold text-ink">{points.toLocaleString("en-US")}</span> TP
+            </button>
+            <button onClick={() => setInfoOpen(true)} className={`hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink ${mode === "season" ? "2xl:block" : "sm:block"}`}>
               Why Rialo?
             </button>
             <Link href="/security" className="inline-flex items-center gap-1.5 rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink">
@@ -150,6 +162,7 @@ function Terminal() {
             {tab === "Markets" && <LiveDashboard data={liveData} />}
             {tab === "Portfolio" && <LivePortfolio data={liveData} />}
             {tab === "Tasks" && <TasksTab mode="live" />}
+            {tab === "Collection" && <CollectionTab />}
           </>
         ) : ready ? (
           <>
@@ -159,6 +172,7 @@ function Terminal() {
             {tab === "Auction" && <AuctionTab />}
             {tab === "Leaderboard" && <LeaderboardTab />}
             {tab === "Tasks" && <TasksTab mode="season" />}
+            {tab === "Collection" && <CollectionTab />}
           </>
         ) : (
           <p className="py-20 text-center text-muted">Setting up your account…</p>
@@ -182,7 +196,7 @@ function ProfileChip() {
           {user.name.slice(0, 1).toUpperCase()}
         </span>
       )}
-      <div className="hidden leading-tight sm:block">
+      <div className="hidden leading-tight 2xl:block">
         <p className="max-w-[140px] truncate text-xs font-medium">{user.name}</p>
         <p className="font-mono text-xs text-muted" title={user.address ?? undefined}>
           {truncate(user.address)}
