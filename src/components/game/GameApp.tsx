@@ -264,7 +264,7 @@ function MfaNudge() {
   );
 }
 
-type StepState = "pending" | "done" | "info";
+type StepState = "pending" | "done" | "info" | "error";
 
 /** Post-login onboarding: shows the sign-in pipeline and claims the faucet grant once per player. */
 function Onboarding() {
@@ -302,23 +302,30 @@ function Onboarding() {
       state: session ? (session.verified ? "done" : "info") : "pending",
       note: session ? `${session.detail}` : "Verifying session…",
     },
-    { label: "Embedded wallet created", state: user.address ? "done" : "pending", note: user.address ? truncate(user.address) : "Created after login…" },
+    {
+      label: "Embedded wallet created",
+      state: user.address ? "done" : auth.wallet.status === "error" ? "error" : "pending",
+      note: user.address ? truncate(user.address) : auth.wallet.error ?? "Creating your wallet…",
+    },
     { label: "Session key active", state: user.address ? "info" : "pending", note: "Limited session key (simulated)" },
     { label: "Devnet faucet: 10,000 $RIALO", state: claimed ? "info" : "pending", note: "Simulated grant via the mock Rialo adapter" },
   ];
   const done = claimed && !!user.address;
+  const walletFailed = !user.address && auth.wallet.status === "error";
 
   return (
     <Modal open={open} onClose={() => done && setOpen(false)} title="Welcome to RialTycoon">
       <ol className="space-y-2.5">
         {steps.map((s) => (
           <li key={s.label} className="flex items-start gap-3">
-            <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${s.state === "done" ? "bg-up text-black" : s.state === "info" ? "bg-gold text-black" : "border border-line text-muted"}`}>
-              {s.state === "pending" ? <span className="text-xs">…</span> : <CheckIcon className="h-3.5 w-3.5" />}
+            <span
+              className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${s.state === "done" ? "bg-up text-black" : s.state === "info" ? "bg-gold text-black" : s.state === "error" ? "bg-down text-black" : "border border-line text-muted"}`}
+            >
+              {s.state === "pending" ? <span className="text-xs">…</span> : s.state === "error" ? <span className="text-xs font-semibold">!</span> : <CheckIcon className="h-3.5 w-3.5" />}
             </span>
             <div>
               <p className="text-sm font-medium">{s.label}</p>
-              <p className="text-xs text-muted">{s.note}</p>
+              <p className={`text-xs ${s.state === "error" ? "text-down" : "text-muted"}`}>{s.note}</p>
             </div>
           </li>
         ))}
@@ -326,13 +333,24 @@ function Onboarding() {
       <p className="mt-4 text-xs text-muted">
         Gold ticks mark simulated steps. Your Google sub, not a wallet you manage, is your player identity.
       </p>
-      <button
-        disabled={!done}
-        onClick={() => setOpen(false)}
-        className="mt-4 w-full rounded-control bg-gold px-4 py-3 font-semibold text-black disabled:opacity-50"
-      >
-        {done ? "Enter the terminal" : "Setting up…"}
-      </button>
+      {walletFailed ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button onClick={() => auth.wallet.retry()} className="rounded-control bg-gold px-4 py-3 font-semibold text-black">
+            Try again
+          </button>
+          <button onClick={() => auth.logout()} className="rounded-control border border-line px-4 py-3 text-muted hover:text-ink">
+            Sign out
+          </button>
+        </div>
+      ) : (
+        <button
+          disabled={!done}
+          onClick={() => setOpen(false)}
+          className="mt-4 w-full rounded-control bg-gold px-4 py-3 font-semibold text-black disabled:opacity-50"
+        >
+          {done ? "Enter the terminal" : user.address ? "Setting up…" : "Creating your wallet…"}
+        </button>
+      )}
     </Modal>
   );
 }

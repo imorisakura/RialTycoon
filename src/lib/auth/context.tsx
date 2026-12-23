@@ -39,6 +39,8 @@ export interface AuthApi {
     verify: () => Promise<boolean>;
   };
   exportWallet: () => Promise<void>;
+  /** Embedded wallet setup after sign-in: "error" carries a readable message and retry() tries again. */
+  wallet: { status: "ready" | "creating" | "error"; error: string | null; retry: () => void };
 }
 
 export const AuthContext = createContext<AuthApi | null>(null);

@@ -2,6 +2,7 @@
 
 import {
   PrivyProvider,
+  useCreateWallet,
   useExportWallet,
   useLoginWithOAuth,
   useMfa,
@@ -9,15 +10,16 @@ import {
   usePrivy,
   useWallets,
 } from "@privy-io/react-auth";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AuthContext, markLoginIntent, type AuthApi, type MfaMethod } from "./context";
 
 /**
  * Real Google sign-in through Privy.
  * - loginMethods: ["google"] only. No external wallets anywhere.
  * - Embedded EVM wallet is created by Privy AFTER the first login
- *   (createOnLogin "users-without-wallets"). We never call createWallet
- *   ourselves and never create a Solana wallet, so no wallet slot gets blocked.
+ *   (createOnLogin "users-without-wallets"). If it has not appeared a few seconds
+ *   after sign-in, we call createWallet once ourselves (EVM only, never Solana)
+ *   and report a readable error with a retry instead of waiting forever.
  * - MFA methods (Passkey, TOTP; SMS disabled) are enabled in the Privy dashboard.
  */
 export function PrivyAuthProvider({ appId, children }: { appId: string; children: ReactNode }) {
@@ -56,6 +58,17 @@ function signInMessage(err: unknown): string {
 }
 
 const STALL_MS = 10_000;
+/** How long Privy's own create-on-login gets before we create the wallet ourselves. */
+const WALLET_GRACE_MS = 4_000;
+
+function walletMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  if (/already has/i.test(raw)) return "";
+  if (/not (allowed|enabled)|disabled/i.test(raw)) return "Embedded wallets are turned off for this app. Turn on EVM wallets under Embedded wallets in the Privy dashboard.";
+  if (/origin|domain/i.test(raw)) return "This site is not on the allowed domains of the Privy app, so the wallet could not be created.";
+  if (/iframe|timeout|timed out|network|fetch/i.test(raw)) return "The wallet service did not respond. A blocker or strict privacy setting may be stopping auth.privy.io. Allow it, then try again.";
+  return raw ? `The wallet could not be created: ${raw}` : "The wallet could not be created. Please try again.";
+}
 
 function PrivyBridge({ children }: { children: ReactNode }) {
   const { ready: privyReady, authenticated, user, logout, getAccessToken } = usePrivy();
@@ -73,6 +86,40 @@ function PrivyBridge({ children }: { children: ReactNode }) {
   const { promptMfa } = useMfa();
   const { showMfaEnrollmentModal } = useMfaEnrollment();
   const { exportWallet } = useExportWallet();
+  const { createWallet } = useCreateWallet();
+  // Kept in a ref: the hook may return a new function each render, which must not restart the timer.
+  const createRef = useRef(createWallet);
+  useEffect(() => {
+    createRef.current = createWallet;
+  }, [createWallet]);
+
+  // Wallet watchdog: give Privy's create-on-login a moment, then create the EVM wallet ourselves.
+  const embeddedAddress = wallets.find((w) => w.walletClientType === "privy")?.address ?? user?.wallet?.address ?? null;
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const walletStatus = embeddedAddress ? "ready" : walletError ? "error" : "creating";
+  const [attempt, setAttempt] = useState(0);
+  const running = useRef(false);
+  useEffect(() => {
+    if (!privyReady || !authenticated || embeddedAddress) return;
+    const t = setTimeout(async () => {
+      if (running.current) return;
+      running.current = true;
+      try {
+        await createRef.current();
+      } catch (err) {
+        const msg = walletMessage(err);
+        console.warn("RialTycoon: embedded wallet creation failed", err);
+        if (msg) setWalletError(msg);
+      } finally {
+        running.current = false;
+      }
+    }, attempt === 0 ? WALLET_GRACE_MS : 0);
+    return () => clearTimeout(t);
+  }, [privyReady, authenticated, embeddedAddress, attempt]);
+  const retryWallet = useCallback(() => {
+    setWalletError(null);
+    setAttempt((a) => a + 1);
+  }, []);
 
   const api = useMemo<AuthApi>(() => {
     const embedded = wallets.find((w) => w.walletClientType === "privy");
@@ -124,8 +171,9 @@ function PrivyBridge({ children }: { children: ReactNode }) {
         },
       },
       exportWallet: () => exportWallet(embedded ? { address: embedded.address } : undefined),
+      wallet: { status: walletStatus, error: walletError, retry: retryWallet },
     };
-  }, [ready, privyReady, authenticated, user, wallets, initOAuth, logout, getAccessToken, promptMfa, showMfaEnrollmentModal, exportWallet]);
+  }, [ready, privyReady, authenticated, user, wallets, initOAuth, logout, getAccessToken, promptMfa, showMfaEnrollmentModal, exportWallet, walletStatus, walletError, retryWallet]);
 
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }
