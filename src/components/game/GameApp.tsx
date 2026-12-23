@@ -1,5 +1,6 @@
 "use client";
 
+import { RialoMark } from "@/components/ui/RialoMark";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GoogleButton } from "@/components/ui/GoogleButton";
@@ -136,8 +137,11 @@ function Terminal() {
             >
               <span className="tabular font-semibold text-ink">{points.toLocaleString("en-US")}</span> TP
             </button>
-            <button onClick={() => setInfoOpen(true)} className="tx hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink sm:block">
-              Why Rialo?
+            <button
+              onClick={() => setInfoOpen(true)}
+              className="tx hidden items-center gap-1.5 rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink sm:inline-flex"
+            >
+              <RialoMark className="h-3.5 w-auto text-ink" /> Why Rialo?
             </button>
             <Link
               href="/security"

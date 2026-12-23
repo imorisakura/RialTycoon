@@ -1,5 +1,6 @@
 "use client";
 
+import { RialoMark } from "@/components/ui/RialoMark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GoogleButton } from "@/components/ui/GoogleButton";
 import { AssetLogo } from "@/components/ui/Icons";
@@ -142,7 +143,8 @@ export function Landing() {
       <section id="rialo" className="scroll-mt-16 border-t border-line bg-bg-2">
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 lg:py-28">
           <div className="grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">
-            <h2 data-reveal className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">
+            <h2 data-reveal className="flex items-center gap-4 text-4xl font-semibold tracking-[-0.03em] md:text-5xl">
+              <RialoMark className="h-[0.9em] w-auto shrink-0" />
               Built for Rialo
             </h2>
             <p data-reveal className="max-w-xl text-[17px] leading-relaxed text-muted">
@@ -175,9 +177,14 @@ export function Landing() {
 
       <footer className="border-t border-line pb-10 pt-10 text-sm text-muted">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 md:flex-row md:px-8">
-          <p className="flex items-center gap-2.5 text-ink">
-            <CoinMark /> RialTycoon
-          </p>
+          <div className="flex shrink-0 items-center gap-5 whitespace-nowrap">
+            <p className="flex items-center gap-2.5 text-ink">
+              <CoinMark /> RialTycoon
+            </p>
+            <a href="#rialo" className="tx flex items-center gap-2 hover:text-ink">
+              Built for <RialoMark className="h-4 w-auto text-ink" /> <span className="text-ink">Rialo</span>
+            </a>
+          </div>
           <p>
             Prices from Coinbase, Finnhub and{" "}
             <a href="https://www.coingecko.com" className="tx underline underline-offset-2 hover:text-ink" target="_blank" rel="noopener noreferrer">

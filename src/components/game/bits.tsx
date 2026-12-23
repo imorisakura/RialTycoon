@@ -1,5 +1,6 @@
 "use client";
 
+import { RialoMark } from "@/components/ui/RialoMark";
 import { Rolling } from "@/components/ui/Rolling";
 import { Badge, Modal } from "@/components/ui/Modal";
 import { RIALO_MAPPING } from "@/components/landing/Landing";
@@ -76,6 +77,7 @@ export function RialoInfoModal({ open, onClose }: { open: boolean; onClose: () =
   return (
     <Modal open={open} onClose={onClose} title="How this would run on Rialo">
       <div className="space-y-3 text-sm">
+        <RialoMark className="h-8 w-auto text-ink" />
         <p className="text-muted">
           Adapter: <span className="text-ink">{rialo.mode}</span> ({rialo.networkLabel}). Every Simulation Season price and every balance is a
           local simulation until the Rialo devnet is verified live.
