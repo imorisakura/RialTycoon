@@ -10,7 +10,7 @@ import { LIVE_ASSETS, isUsMarketOpen, type LiveQuote, type MarketPayload, type N
 
 const CRYPTO_TTL = 10 * 60 * 1000; // ~4.3k CoinGecko calls/month per instance (Demo plan ≈10k/month)
 const RETRY_AFTER_ERROR = 60 * 1000; // after a failed refresh (e.g. a 429 on the public endpoint) wait before retrying
-const STOCK_TTL = 90 * 1000; // 62 symbols every 90 s ≈ 41 Finnhub calls a minute (free plan ≈60/min, 30/s)
+const STOCK_TTL = 120 * 1000; // 78 symbols every 2 min ≈ 39 Finnhub calls a minute (free plan ≈60/min, 30/s)
 const NEWS_TTL = 5 * 60 * 1000;
 
 const env = () => ({ cg: process.env.COINGECKO_API_KEY ?? "", fh: process.env.FINNHUB_API_KEY ?? "" });

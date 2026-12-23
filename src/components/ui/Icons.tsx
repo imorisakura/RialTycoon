@@ -101,8 +101,10 @@ const LIVE_ICON: Record<string, AssetId> = {
 const LOGO_IDS = new Set([
   "BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "DOGE", "TRX", "AVAX", "LINK", "DOT", "TON", "SUI", "LTC", "NEAR", "UNI", "ATOM", "APT", "PAXG", "ONDO",
   "BCH", "XLM", "HBAR", "SHIB", "PEPE", "ETC", "ICP", "ALGO", "FIL", "ARB", "OP", "AAVE", "RENDER", "TAO", "SEI",
+  "XMR", "ZEC", "CRO", "MNT", "TIA", "JUP", "KAS", "IMX", "GRT", "STX", "LDO", "CRV", "FET", "POL", "ENS", "PYTH",
   "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "JPM", "V", "NFLX", "AMD", "COIN",
   "AVGO", "INTC", "QCOM", "ARM", "PLTR", "SNOW", "SHOP", "UBER", "ABNB", "SPOT", "MA", "PYPL", "BAC", "HOOD", "MSTR", "KO", "MCD", "SBUX",
+  "CSCO", "DELL", "NET", "PANW", "RBLX", "RDDT", "DASH", "AXP", "GS", "WFC", "VZ", "NKE", "F", "GM", "BA", "CAT",
   // Flags: Treasuries, currencies, and Jakarta's SCBD
   "IEF", "TLT", "SHY", "TIP", "UST10Y", "FXE", "EURUSD", "FXB", "FXY", "FXF", "FXA", "FXC", "SCBD",
 ]);

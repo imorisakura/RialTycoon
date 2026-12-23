@@ -1,5 +1,5 @@
 /**
- * Live Market universe (97 assets: 35 crypto, 34 US stocks and index ETFs, 14 commodities, 14 income and FX).
+ * Live Market universe (129 assets: 51 crypto, 50 US stocks and index ETFs, 14 commodities, 14 income and FX).
  * Commodities and income assets are tracked through US-listed ETFs, so their
  * moves are real market moves available on free data plans. Each one says so.
  */
@@ -79,6 +79,22 @@ export const LIVE_ASSETS: LiveAsset[] = [
   c("RENDER", "Render", "render-token", 1, "RENDER-USD"),
   c("TAO", "Bittensor", "bittensor", 168, "TAO-USD"),
   c("SEI", "Sei", "sei-network", 0.03, "SEI-USD"),
+  c("XMR", "Monero", "monero", 370),
+  c("ZEC", "Zcash", "zcash", 720, "ZEC-USD"),
+  c("CRO", "Cronos", "crypto-com-chain", 0.032, "CRO-USD"),
+  c("MNT", "Mantle", "mantle", 0.19),
+  c("TIA", "Celestia", "celestia", 0.24, "TIA-USD"),
+  c("JUP", "Jupiter", "jupiter-exchange-solana", 0.19),
+  c("KAS", "Kaspa", "kaspa", 0.023),
+  c("IMX", "Immutable", "immutable-x", 0.068, "IMX-USD"),
+  c("GRT", "The Graph", "the-graph", 0.014, "GRT-USD"),
+  c("STX", "Stacks", "blockstack", 0.18, "STX-USD"),
+  c("LDO", "Lido DAO", "lido-dao", 0.21, "LDO-USD"),
+  c("CRV", "Curve DAO", "curve-dao-token", 0.13, "CRV-USD"),
+  c("FET", "Fetch.ai (ASI)", "fetch-ai", 0.08, "FET-USD"),
+  c("POL", "Polygon", "polygon-ecosystem-token", 0.056, "POL-USD"),
+  c("ENS", "Ethereum Name Service", "ethereum-name-service", 2.9, "ENS-USD"),
+  c("PYTH", "Pyth Network", "pyth-network", 0.041, "PYTH-USD"),
   // US stocks & index ETFs — US market hours
   s("AAPL", "Apple", 230),
   s("MSFT", "Microsoft", 430),
@@ -110,6 +126,22 @@ export const LIVE_ASSETS: LiveAsset[] = [
   s("KO", "Coca-Cola", 68),
   s("MCD", "McDonald's", 300),
   s("SBUX", "Starbucks", 90),
+  s("CSCO", "Cisco", 65),
+  s("DELL", "Dell Technologies", 120),
+  s("NET", "Cloudflare", 180),
+  s("PANW", "Palo Alto Networks", 190),
+  s("RBLX", "Roblox", 90),
+  s("RDDT", "Reddit", 180),
+  s("DASH", "DoorDash", 230),
+  s("AXP", "American Express", 330),
+  s("GS", "Goldman Sachs", 700),
+  s("WFC", "Wells Fargo", 80),
+  s("VZ", "Verizon", 42),
+  s("NKE", "Nike", 65),
+  s("F", "Ford", 11),
+  s("GM", "General Motors", 55),
+  s("BA", "Boeing", 210),
+  s("CAT", "Caterpillar", 420),
   s("SPY", "S&P 500 (SPY ETF)", 590, "stock", "S&P 500 index via the SPY ETF"),
   s("QQQ", "Nasdaq-100 (QQQ ETF)", 510, "stock", "Nasdaq-100 index via the QQQ ETF"),
   s("DIA", "Dow Jones (DIA ETF)", 440, "stock", "Dow Jones Industrial Average via the DIA ETF"),
