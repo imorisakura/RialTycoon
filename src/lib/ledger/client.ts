@@ -63,6 +63,7 @@ function apply(s: LedgerState) {
     source: "server",
     balance: s.points.balance,
     lifetime: s.points.lifetime,
+    tycoon: s.points.tycoon,
     day: s.points.day,
     activityToday: s.points.activityToday,
     log: s.points.log,
@@ -102,7 +103,7 @@ export const ledger = {
     playerKey = userId;
     const local = () => {
       // A mirror of server data is not local progress: start the simulation clean.
-      if (usePoints.getState().source === "server") usePoints.setState({ source: "local", balance: 0, lifetime: 0, activityToday: 0, log: [], tiles: [] });
+      if (usePoints.getState().source === "server") usePoints.setState({ source: "local", balance: 0, lifetime: 0, tycoon: 0, activityToday: 0, log: [], tiles: [] });
       useLedger.setState({ mode: "local" });
     };
     if (authMode !== "privy") return local();
@@ -122,6 +123,7 @@ export const ledger = {
   checkIn: () => run("check-in", {}),
   claim: (taskId: string) => run("claim", { taskId }),
   exchange: (rarity: Rarity) => run("exchange", { rarity }),
+  convert: (tycoon: number) => run("convert", { tycoon }),
 };
 
 export const isServerMode = () => useLedger.getState().mode === "server";

@@ -103,16 +103,19 @@ Privy creates the embedded wallet **after** the first login, not during it. The 
 
 - **Tasks** tab (both modes): a daily check-in whose reward grows with the streak (50 to 200 $RIALO), three daily tasks per mode and weekly tasks. Days reset at 00:00 UTC, weeks on Monday. $RIALO rewards are play money paid into the account of that mode.
 - **Tycoon Points (TP)** are earned by playing: +5 per order (Live Market orders from 25 $RIALO), +2 per cycle, +10 per sealed bid, up to 300 TP a day from those; plus +15 to +45 per check-in, +25 per daily task and +100 per weekly task. TP is separate from $RIALO, so it never changes net worth or the leaderboard.
-- **Vault Tiles** (Collection tab): a collection of 555 split-flap tiles exchanged for TP by rarity.
+- **Tycoon (TYC)**: TP converts into Tycoon at 100 TP = 1 TYC, one way, in the Collection tab. Tycoon is what tiles cost. Neither TP nor Tycoon is $RIALO, and neither can be bought.
+- **Vault Tiles** (Collection tab, public supply page at `/tiles`): a collection of 555 split-flap tiles exchanged for Tycoon by rarity. The higher the rarity, the smaller the supply.
 
-| Rarity | Supply | Token numbers | Cost |
-|---|---|---|---|
-| Common | 300 | #256 to #555 | 150 TP |
-| Uncommon | 150 | #106 to #255 | 400 TP |
-| Rare | 70 | #036 to #105 | 1,000 TP |
-| Epic | 28 | #008 to #035 | 2,500 TP |
-| Legendary | 6 | #002 to #007 (spell TYCOON) | 6,000 TP |
-| Mythic | 1 | #001 | 12,000 TP |
+| Rarity | Supply | Token numbers | Price | Same in TP |
+|---|---|---|---|---|
+| Common | 300 | #256 to #555 | 2 TYC | 200 TP |
+| Uncommon | 150 | #106 to #255 | 5 TYC | 500 TP |
+| Rare | 70 | #036 to #105 | 12 TYC | 1,200 TP |
+| Epic | 27 | #009 to #035 | 30 TYC | 3,000 TP |
+| Legendary | 7 | #002 to #008 (spell TYCOONS) | 75 TYC | 7,500 TP |
+| Mythic | 1 | #001 | 150 TYC | 15,000 TP |
+
+An active player earns roughly 400 to 500 TP a day (4 to 5 TYC): a Common tile in about half a day, an Epic in about a week, the Mythic in about a month.
 
 The token inside a rarity is drawn at random from the unminted ones. Tiles are not on-chain NFTs yet: minting on Rialo is a later phase.
 
@@ -125,7 +128,7 @@ When a Postgres database is connected and real Google sign-in (Privy) is on, the
 | Live Market cash, holdings and orders (filled at the server quote, stocks refused while the US market is closed, 20 orders a minute) | Simulation Season (prices, cycles, auctions) and its tasks, which pay $RIALO but no TP |
 | Daily check-in and streak (server UTC day) | MFA policy for large sells, which is still checked in the client |
 | Live Market tasks and weekly tasks, claimed once per period | Device trust and Security Center |
-| Tycoon Points balance, daily cap and ledger | |
+| Tycoon Points and Tycoon balances, daily cap and both ledgers | |
 | Vault Tiles: the 555 tokens and their owners, one shared supply for every player | |
 
 How it works:

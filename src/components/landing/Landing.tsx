@@ -25,6 +25,7 @@ const NAV = [
   { href: "#markets", label: "Markets" },
   { href: "#how", label: "How it works" },
   { href: "#rialo", label: "Why Rialo" },
+  { href: "/tiles", label: "Vault Tiles" },
 ];
 
 export const SOURCE_NAME: Record<QuoteSource, string> = {

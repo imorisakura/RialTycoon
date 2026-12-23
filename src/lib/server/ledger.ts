@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type postgres from "postgres";
-import { RARITY_BY_ID, serial, type Rarity } from "@/lib/game/collection";
+import { RARITY_BY_ID, TP_PER_TYCOON, serial, type Rarity } from "@/lib/game/collection";
 import {
   ACTIVITY_CAP,
   DAY,
@@ -41,9 +41,10 @@ export interface LedgerState {
   points: {
     balance: number;
     lifetime: number;
+    tycoon: number;
     day: string;
     activityToday: number;
-    log: { id: string; at: number; label: string; amount: number }[];
+    log: { id: string; at: number; label: string; amount: number; unit: "TP" | "TYC" }[];
     tiles: { tokenId: number; reference: string; at: number }[];
   };
   minted: number[];
@@ -67,7 +68,7 @@ async function withPlayer<T extends Result>(playerId: string, fn: (t: Tx, p: Pla
     return await sql().begin(async (t) => {
       await t`insert into players (id) values (${playerId}) on conflict (id) do nothing`;
       const [p] = await t<PlayerRow[]>`
-        select id, cash::float8 as cash, last_check_in::text as last_check_in, streak, tp_balance, tp_lifetime
+        select id, cash::float8 as cash, last_check_in::text as last_check_in, streak, tp_balance, tp_lifetime, tycoon_balance
         from players where id = ${playerId} for update`;
       return fn(t, p);
     });
@@ -84,12 +85,19 @@ interface PlayerRow {
   streak: number;
   tp_balance: number;
   tp_lifetime: number;
+  tycoon_balance: number;
 }
 
 async function addPoints(t: Tx, playerId: string, amount: number, kind: string, label: string) {
   if (amount === 0) return;
   await t`insert into points_ledger (player_id, amount, kind, label) values (${playerId}, ${amount}, ${kind}, ${label})`;
   await t`update players set tp_balance = tp_balance + ${amount}, tp_lifetime = tp_lifetime + ${Math.max(0, amount)} where id = ${playerId}`;
+}
+
+async function addTycoon(t: Tx, playerId: string, amount: number, kind: string, label: string) {
+  if (amount === 0) return;
+  await t`insert into tycoon_ledger (player_id, amount, kind, label) values (${playerId}, ${amount}, ${kind}, ${label})`;
+  await t`update players set tycoon_balance = tycoon_balance + ${amount} where id = ${playerId}`;
 }
 
 async function activityToday(t: Tx | postgres.Sql, playerId: string, now: number) {
@@ -129,11 +137,16 @@ export async function getState(playerId: string, now = Date.now()): Promise<Ledg
   const db = sql();
   await db`insert into players (id) values (${playerId}) on conflict (id) do nothing`;
   const [[p], holdings, trades, claims, log, tiles, minted, progress, activity] = await Promise.all([
-    db<PlayerRow[]>`select id, cash::float8 as cash, last_check_in::text as last_check_in, streak, tp_balance, tp_lifetime from players where id = ${playerId}`,
+    db<PlayerRow[]>`select id, cash::float8 as cash, last_check_in::text as last_check_in, streak, tp_balance, tp_lifetime, tycoon_balance from players where id = ${playerId}`,
     db<{ asset_id: string; qty: number; cost: number }[]>`select asset_id, qty, cost::float8 as cost from live_holdings where player_id = ${playerId}`,
     db<{ id: string; at: Date; text: string }[]>`select id::text, at, text from live_trades where player_id = ${playerId} order by at desc limit 50`,
     db<{ task_id: string; period: string }[]>`select task_id, period from task_claims where player_id = ${playerId} and period in (${dayKey(now)}, ${weekKey(now)})`,
-    db<{ id: string; at: Date; label: string; amount: number }[]>`select id::text, at, label, amount from points_ledger where player_id = ${playerId} order by at desc, id desc limit 40`,
+    db<{ id: string; at: Date; label: string; amount: number; unit: "TP" | "TYC" }[]>`
+      select * from (
+        select 'p' || id::text as id, at, label, amount, 'TP' as unit, id as n from points_ledger where player_id = ${playerId}
+        union all
+        select 't' || id::text as id, at, label, amount, 'TYC' as unit, id as n from tycoon_ledger where player_id = ${playerId}
+      ) l order by at desc, unit desc, n desc limit 40`,
     db<{ token_id: number; reference: string; claimed_at: Date }[]>`select token_id, reference, claimed_at from tiles where owner = ${playerId} order by claimed_at desc`,
     db<{ token_id: number }[]>`select token_id from tiles where owner is not null`,
     serverProgress(db, playerId, now),
@@ -157,9 +170,10 @@ export async function getState(playerId: string, now = Date.now()): Promise<Ledg
     points: {
       balance: p.tp_balance,
       lifetime: p.tp_lifetime,
+      tycoon: p.tycoon_balance,
       day: dayKey(now),
       activityToday: activity,
-      log: log.map((l) => ({ id: l.id, at: l.at.getTime(), label: l.label, amount: l.amount })),
+      log: log.map((l) => ({ id: l.id, at: l.at.getTime(), label: l.label, amount: l.amount, unit: l.unit })),
       tiles: tiles.map((t) => ({ tokenId: t.token_id, reference: t.reference, at: t.claimed_at.getTime() })),
     },
     minted: minted.map((m) => m.token_id),
@@ -258,16 +272,35 @@ export function claimTask(playerId: string, taskId: string, now = Date.now()) {
 export function exchangeTile(playerId: string, rarity: Rarity, now = Date.now()) {
   return withPlayer(playerId, async (t, p) => {
     const tier = RARITY_BY_ID[rarity] ?? fail("Unknown rarity.");
-    const [last] = await t<{ at: Date }[]>`select at from points_ledger where player_id = ${playerId} and kind = 'exchange' order by at desc limit 1`;
+    const [last] = await t<{ at: Date }[]>`select at from tycoon_ledger where player_id = ${playerId} and kind = 'exchange' order by at desc limit 1`;
     if (last && now - last.at.getTime() < EXCHANGE_GAP_MS) fail("One exchange at a time. Try again in a moment.");
-    if (p.tp_balance < tier.cost) fail(`You need ${tier.cost.toLocaleString("en-US")} TP for ${/^[AEIOU]/.test(tier.name) ? "an" : "a"} ${tier.name} tile.`);
+    if (p.tycoon_balance < tier.cost) fail(`You need ${tier.cost} Tycoon for ${/^[AEIOU]/.test(tier.name) ? "an" : "a"} ${tier.name} tile.`);
     const [tile] = await t<{ token_id: number }[]>`
       select token_id from tiles where owner is null and rarity = ${tier.id}
       order by random() limit 1 for update skip locked`;
     if (!tile) fail(`${tier.name} tiles are sold out, or the last ones are being claimed right now.`);
     const reference = `ledger-${tile.token_id}-${randomUUID().slice(0, 8)}`;
     await t`update tiles set owner = ${playerId}, claimed_at = now(), reference = ${reference} where token_id = ${tile.token_id}`;
-    await addPoints(t, playerId, -tier.cost, "exchange", `Exchanged for Vault Tile ${serial(tile.token_id)}`);
+    await addTycoon(t, playerId, -tier.cost, "exchange", `Exchanged for Vault Tile ${serial(tile.token_id)}`);
     return { ok: true, message: `Vault Tile ${serial(tile.token_id)} is yours.`, tile: { tokenId: tile.token_id, reference, at: now } };
   });
+}
+
+/** Converts TP into whole Tycoon at TP_PER_TYCOON, one way. */
+export function convertPoints(playerId: string, tycoon: number) {
+  return withPlayer(playerId, async (t, p) => {
+    if (!Number.isInteger(tycoon) || tycoon < 1 || tycoon > 100_000) fail("Convert at least 1 Tycoon.");
+    const cost = tycoon * TP_PER_TYCOON;
+    if (p.tp_balance < cost) fail(`You need ${cost.toLocaleString("en-US")} TP for ${tycoon} Tycoon.`);
+    await addPoints(t, playerId, -cost, "convert", `Converted into ${tycoon} Tycoon`);
+    await addTycoon(t, playerId, tycoon, "convert", `Bought with ${cost.toLocaleString("en-US")} TP`);
+    return { ok: true, message: `Converted ${cost.toLocaleString("en-US")} TP into ${tycoon} Tycoon.` };
+  });
+}
+
+/** Every minted token number, for the public supply page. */
+export async function mintedTokens() {
+  await ready();
+  const rows = await sql()<{ token_id: number }[]>`select token_id from tiles where owner is not null order by token_id`;
+  return rows.map((r) => r.token_id);
 }

@@ -95,8 +95,20 @@ async function migrate() {
         reference text
       );
       create index if not exists tiles_open on tiles (rarity) where owner is null;
+      alter table players add column if not exists tycoon_balance int not null default 0 check (tycoon_balance >= 0);
+      create table if not exists tycoon_ledger (
+        id bigserial primary key,
+        player_id text not null references players(id),
+        at timestamptz not null default now(),
+        amount int not null,
+        kind text not null,
+        label text not null
+      );
+      create index if not exists tycoon_ledger_player_at on tycoon_ledger (player_id, at desc);
     `);
     const rows = RARITIES.flatMap((r) => Array.from({ length: r.last - r.first + 1 }, (_, i) => ({ token_id: r.first + i, rarity: r.id })));
     await t`insert into tiles ${t(rows, "token_id", "rarity")} on conflict (token_id) do nothing`;
+    // Keep each token's rarity in step with RARITIES when the ranges change (token #008 moved from Epic to Legendary).
+    for (const r of RARITIES) await t`update tiles set rarity = ${r.id} where token_id between ${r.first} and ${r.last} and rarity <> ${r.id}`;
   });
 }

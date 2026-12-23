@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Rolling } from "@/components/ui/Rolling";
 import { useToast } from "@/components/ui/Toasts";
 import { useAuth } from "@/lib/auth/context";
-import { COLLECTION_NAME, COLLECTION_SUPPLY, RARITIES, rarityOf, serial, supplyOf, type Rarity } from "@/lib/game/collection";
+import { COLLECTION_NAME, COLLECTION_SUPPLY, RARITIES, TP_PER_TYCOON, TYCOON_TICKER, rarityOf, serial, supplyOf, tyc, type Rarity } from "@/lib/game/collection";
 import { ACTIVITY_CAP, LIVE_MIN_ORDER, POINTS, checkInPoints, usePoints, type OwnedTile } from "@/lib/game/points-store";
 import { useGame } from "@/lib/game/store";
 import { rialo } from "@/lib/rialo/adapter";
@@ -49,6 +50,8 @@ export function CollectionTab() {
   const { user } = useAuth();
   const gameAddress = useGame((s) => s.address);
   const balance = usePoints((s) => s.balance);
+  const tycoon = usePoints((s) => s.tycoon);
+  const [amount, setAmount] = useState(1);
   const lifetime = usePoints((s) => s.lifetime);
   const day = usePoints((s) => s.day);
   const activityToday = usePoints((s) => s.activityToday);
@@ -64,6 +67,17 @@ export function CollectionTab() {
   const usedToday = day === new Date().toISOString().slice(0, 10) ? activityToday : 0;
   const mintedIn = (r: (typeof RARITIES)[number]) => (minted ?? []).filter((id) => id >= r.first && id <= r.last).length;
   const totalLeft = COLLECTION_SUPPLY - (minted?.length ?? 0);
+
+  const affordable = Math.floor(balance / TP_PER_TYCOON);
+  const convert = async () => {
+    const n = Math.max(1, Math.floor(amount));
+    if (server) {
+      const r = await ledger.convert(n);
+      return toast(r.message, r.ok ? "ok" : "error");
+    }
+    const r = usePoints.getState().convert(n);
+    toast(r.message, r.ok ? "ok" : "error");
+  };
 
   const exchange = async (rarity: Rarity) => {
     if (server) {
@@ -81,10 +95,21 @@ export function CollectionTab() {
   return (
     <div className="grid gap-3 lg:grid-cols-[360px_minmax(0,1fr)]">
       <div className="space-y-3">
-        <Panel title="Tycoon Points">
-          <p className="text-4xl font-semibold tracking-tight">
-            <Rolling value={balance} format={tp} className="tabular" tint={false} /> <span className="text-lg font-normal text-muted">TP</span>
-          </p>
+        <Panel title="Your balances">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-sm text-muted">Tycoon Points</p>
+              <p className="text-3xl font-semibold tracking-tight">
+                <Rolling value={balance} format={tp} className="tabular" tint={false} /> <span className="text-base font-normal text-muted">TP</span>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted">Tycoon</p>
+              <p className="text-3xl font-semibold tracking-tight">
+                <Rolling value={tycoon} format={tyc} className="tabular" tint={false} /> <span className="font-mono text-base font-normal text-muted">{TYCOON_TICKER}</span>
+              </p>
+            </div>
+          </div>
           <dl className="mt-4 grid grid-cols-2 gap-y-1.5 text-sm">
             <dt className="text-muted">Earned in total</dt>
             <dd className="tabular text-right">{tp(lifetime)} TP</dd>
@@ -97,8 +122,43 @@ export function CollectionTab() {
             <div className="h-full rounded-full bg-ink transition-[width] duration-[600ms] ease-[var(--ease-board)]" style={{ width: `${(usedToday / ACTIVITY_CAP) * 100}%` }} />
           </div>
           <p className="mt-3 text-xs text-muted">
-            {server ? "Live Market orders" : "Orders, cycles and bids"} earn up to {ACTIVITY_CAP} TP a day. Check-ins and tasks are not capped. TP is not $RIALO and does not count toward net worth.
+            {server ? "Live Market orders" : "Orders, cycles and bids"} earn up to {ACTIVITY_CAP} TP a day. Check-ins and tasks are not capped. TP and Tycoon are not $RIALO and do not count toward net worth.
           </p>
+        </Panel>
+
+        <Panel title="Convert TP to Tycoon" right={<span className="tabular text-xs text-muted">{TP_PER_TYCOON} TP = 1 {TYCOON_TICKER}</span>}>
+          <div className="flex items-stretch gap-2">
+            <label className="sr-only" htmlFor="convert-amount">
+              Tycoon to receive
+            </label>
+            <input
+              id="convert-amount"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={amount}
+              onChange={(e) => setAmount(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              className="tabular w-full min-w-0 rounded-control border border-line bg-panel-2 px-3 py-2 text-ink outline-none focus:border-muted"
+            />
+            <button
+              onClick={() => setAmount(Math.max(1, affordable))}
+              className="tx shrink-0 rounded-control border border-line px-3 text-sm text-muted hover:border-muted hover:text-ink"
+            >
+              Max
+            </button>
+          </div>
+          <p className="tabular mt-2 text-sm text-muted">
+            Costs {tp(amount * TP_PER_TYCOON)} TP. You can convert up to {tp(affordable)} Tycoon now.
+          </p>
+          <button
+            onClick={convert}
+            disabled={busy || affordable < amount}
+            className="tx mt-3 w-full rounded-control border border-line px-4 py-2.5 text-sm font-semibold text-ink hover:border-muted disabled:font-medium disabled:text-muted"
+          >
+            {affordable < amount ? `Need ${tp(amount * TP_PER_TYCOON - balance)} more TP` : `Convert to ${tyc(amount)} Tycoon`}
+          </button>
+          <p className="mt-3 text-xs text-muted">Conversion is one way: Tycoon cannot be turned back into TP.</p>
         </Panel>
 
         <Panel title="How to earn TP">
@@ -115,7 +175,7 @@ export function CollectionTab() {
           </ul>
         </Panel>
 
-        <Panel title="Recent points">
+        <Panel title="Recent activity">
           {log.length === 0 ? (
             <p className="text-sm text-muted">Trade, check in or claim a task to earn your first TP.</p>
           ) : (
@@ -125,7 +185,7 @@ export function CollectionTab() {
                   <span className="min-w-0 truncate text-muted">{l.label}</span>
                   <span className={`tabular shrink-0 ${l.amount < 0 ? "text-down" : "text-up"}`}>
                     {l.amount > 0 ? "+" : ""}
-                    {tp(l.amount)}
+                    {tp(l.amount)} {l.unit === "TYC" ? TYCOON_TICKER : "TP"}
                   </span>
                 </li>
               ))}
@@ -136,15 +196,22 @@ export function CollectionTab() {
 
       <div className="space-y-3">
         <Panel
-          title={`Exchange TP for ${COLLECTION_NAME}`}
-          right={<span className="tabular text-xs text-muted">{minted ? `${tp(totalLeft)} of ${COLLECTION_SUPPLY} left` : "Loading supply…"}</span>}
+          title={`Exchange Tycoon for ${COLLECTION_NAME}`}
+          right={
+            <span className="flex items-center gap-3 text-xs text-muted">
+              <span className="tabular">{minted ? `${tp(totalLeft)} of ${COLLECTION_SUPPLY} left` : "Loading supply…"}</span>
+              <Link href="/tiles" className="text-ink underline-offset-4 hover:underline">
+                Supply market
+              </Link>
+            </span>
+          }
         >
           <ul className="divide-y divide-line">
             {RARITIES.map((r) => {
               const supply = supplyOf(r);
               const left = supply - mintedIn(r);
               const soldOut = minted != null && left <= 0;
-              const short = balance < r.cost;
+              const short = tycoon < r.cost;
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
                   <TileArt tokenId={r.first} className="w-12 shrink-0" />
@@ -157,15 +224,15 @@ export function CollectionTab() {
                     <p className="text-xs text-muted">left</p>
                   </div>
                   <div className="w-16 text-right sm:w-24">
-                    <p className="tabular text-sm font-medium">{tp(r.cost)}</p>
-                    <p className="text-xs text-muted">TP</p>
+                    <p className="tabular text-sm font-medium">{tyc(r.cost)}</p>
+                    <p className="font-mono text-xs text-muted">{TYCOON_TICKER}</p>
                   </div>
                   <button
                     onClick={() => exchange(r.id)}
                     disabled={busy || soldOut || short || minted == null}
                     className="tx w-full rounded-control bg-gold px-4 py-2 text-sm font-semibold text-black disabled:bg-panel-2 disabled:font-medium disabled:text-muted sm:w-32"
                   >
-                    {soldOut ? "Sold out" : short ? `Need ${tp(r.cost - balance)}` : "Exchange"}
+                    {soldOut ? "Sold out" : short ? `Need ${tyc(r.cost - tycoon)} ${TYCOON_TICKER}` : "Exchange"}
                   </button>
                 </li>
               );
@@ -175,7 +242,9 @@ export function CollectionTab() {
 
         <Panel title="Your Vault Tiles" right={<span className="tabular text-xs text-muted">{tiles.length} owned</span>}>
           {tiles.length === 0 ? (
-            <p className="text-sm text-muted">No tiles yet. A Common tile costs {tp(RARITIES[0].cost)} TP.</p>
+            <p className="text-sm text-muted">
+              No tiles yet. A Common tile costs {tyc(RARITIES[0].cost)} Tycoon, which is {tp(RARITIES[0].cost * TP_PER_TYCOON)} TP.
+            </p>
           ) : (
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6">
               {tiles.map((t) => (
