@@ -100,14 +100,17 @@ const LIVE_ICON: Record<string, AssetId> = {
 /** Assets with a bundled logo file in /public/logos (sources in public/logos/SOURCES.json). */
 const LOGO_IDS = new Set([
   "BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "DOGE", "TRX", "AVAX", "LINK", "DOT", "TON", "SUI", "LTC", "NEAR", "UNI", "ATOM", "APT", "PAXG", "ONDO",
+  "BCH", "XLM", "HBAR", "SHIB", "PEPE", "ETC", "ICP", "ALGO", "FIL", "ARB", "OP", "AAVE", "RENDER", "TAO", "SEI",
   "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "JPM", "V", "NFLX", "AMD", "COIN",
-  // Flags: Treasuries and the euro, and Jakarta's SCBD
-  "IEF", "UST10Y", "FXE", "EURUSD", "SCBD",
+  "AVGO", "INTC", "QCOM", "ARM", "PLTR", "SNOW", "SHOP", "UBER", "ABNB", "SPOT", "MA", "PYPL", "BAC", "HOOD", "MSTR", "KO", "MCD", "SBUX",
+  // Flags: Treasuries, currencies, and Jakarta's SCBD
+  "IEF", "TLT", "SHY", "TIP", "UST10Y", "FXE", "EURUSD", "FXB", "FXY", "FXF", "FXA", "FXC", "SCBD",
 ]);
 
 /**
- * Commodities and indexes have no logo of their own, so they wear the identifier traders use:
- * the element symbol for metals, the futures contract code for energy and softs, the index code for index funds.
+ * Commodities, indexes and bond baskets have no logo of their own, so they wear the identifier
+ * traders use: the element symbol for metals, the futures contract code for energy, grains and
+ * softs, the index code for index funds, IG and HY for corporate bond credit, DXY for the dollar.
  */
 const CODE_TILES: Record<string, { code: string; bg: string; fg: string }> = {
   GLD: { code: "Au", bg: "#d4a84b", fg: "#241a06" },
@@ -122,6 +125,19 @@ const CODE_TILES: Record<string, { code: string; bg: string; fg: string }> = {
   SPY: { code: "SPX", bg: "#16325c", fg: "#fff" },
   SPX: { code: "SPX", bg: "#16325c", fg: "#fff" },
   QQQ: { code: "NDX", bg: "#0b7c86", fg: "#fff" },
+  DIA: { code: "DJI", bg: "#1f3a5f", fg: "#fff" },
+  IWM: { code: "RUT", bg: "#5b2c6f", fg: "#fff" },
+  PPLT: { code: "Pt", bg: "#e5e4e2", fg: "#1b1e22" },
+  PALL: { code: "Pd", bg: "#8e97a3", fg: "#fff" },
+  BNO: { code: "BZ", bg: "#26221c", fg: "#f0c36b" },
+  UGA: { code: "RB", bg: "#3b2414", fg: "#f59e0b" },
+  WEAT: { code: "ZW", bg: "#8a6d3b", fg: "#fff" },
+  CORN: { code: "ZC", bg: "#b9892a", fg: "#1f1606" },
+  SOYB: { code: "ZS", bg: "#5f7a34", fg: "#fff" },
+  CANE: { code: "SB", bg: "#ece6d8", fg: "#2a2418" },
+  LQD: { code: "IG", bg: "#334155", fg: "#fff" },
+  HYG: { code: "HY", bg: "#7c2d12", fg: "#fff" },
+  UUP: { code: "DXY", bg: "#14532d", fg: "#fff" },
 };
 
 /** Baskets with no single code: a glyph on a colour that names the sector. */

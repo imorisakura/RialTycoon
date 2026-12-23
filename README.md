@@ -22,14 +22,14 @@ Production check: `npm run build && npm start`.
 
 The game has two modes. Live Market is the main terminal (tabs Markets, Portfolio, Tasks, Collection); Simulation Season opens from the **Season** tab and has its own sub-tabs:
 
-- **Live Market** — 43 assets with real prices: 20 crypto assets, 14 US stocks and index ETFs, 6 commodities and 3 income/FX assets. Commodities and income are tracked through US-listed ETFs (GLD, SLV, USO, UNG, CPER, DBA, IEF, VNQ, FXE), and each asset names its proxy. Balances are play money: a separate 10,000 $RIALO live account.
+- **Live Market** — 97 assets with real prices: 35 crypto assets, 34 US stocks and index ETFs, 14 commodities and 14 income and FX assets. Commodities, bonds and currencies are tracked through US-listed ETFs (for example GLD, PPLT, USO, BNO, WEAT, CANE, TLT, LQD, HYG, FXE, FXY, UUP), and each asset names its proxy. Every asset shows its logo, a flag for Treasuries and currencies, or the code traders use (Au, Pt, CL, ZW, IG, HY, DXY) where a basket has no logo. Balances are play money: a separate 10,000 $RIALO live account.
 - **Simulation Season** — the original game: 8 assets, world events, cycles, yield, auction, and leaderboard, all simulated.
 
 | Data | Source | Freshness | Key |
 |---|---|---|---|
 | Crypto ticks | Coinbase Exchange public WebSocket | real time, 24/7 (pairs listed on Coinbase) | none |
 | Crypto prices + 24h change | CoinGecko Demo API, or the keyless public endpoint when no key is set | refreshed about every 10 min | `COINGECKO_API_KEY` (optional) |
-| US stocks & ETFs | Finnhub `/quote` | refreshed about every 60 s, US market hours only | `FINNHUB_API_KEY` |
+| US stocks & ETFs | Finnhub `/quote` (62 symbols, paced in batches of 8) | refreshed about every 90 s, US market hours only | `FINNHUB_API_KEY` |
 | Market news feed | Finnhub `/news` | about every 5 min | `FINNHUB_API_KEY` |
 
 Notes:

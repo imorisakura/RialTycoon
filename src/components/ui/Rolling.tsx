@@ -63,11 +63,11 @@ export function Rolling({
   );
 }
 
+/** Two decimals from 1, four from a cent, and four significant figures below that (SHIB, PEPE). */
 export const usd = (p: number) =>
-  p.toLocaleString("en-US", {
-    minimumFractionDigits: p >= 1 ? 2 : p >= 0.01 ? 4 : 6,
-    maximumFractionDigits: p >= 1 ? 2 : p >= 0.01 ? 4 : 6,
-  });
+  p >= 0.01 || p <= 0
+    ? p.toLocaleString("en-US", { minimumFractionDigits: p >= 1 ? 2 : 4, maximumFractionDigits: p >= 1 ? 2 : 4 })
+    : p.toLocaleString("en-US", { minimumSignificantDigits: 4, maximumSignificantDigits: 4 });
 
 export const pct = (c: number) => `${c >= 0 ? "+" : "−"}${Math.abs(c * 100).toFixed(2)}%`;
 

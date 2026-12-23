@@ -10,7 +10,7 @@ import { LIVE_ASSETS, isUsMarketOpen, type LiveQuote, type MarketPayload, type N
 
 const CRYPTO_TTL = 10 * 60 * 1000; // ~4.3k CoinGecko calls/month per instance (Demo plan ≈10k/month)
 const RETRY_AFTER_ERROR = 60 * 1000; // after a failed refresh (e.g. a 429 on the public endpoint) wait before retrying
-const STOCK_TTL = 60 * 1000; // 23 Finnhub calls per minute (free plan ≈60/min)
+const STOCK_TTL = 90 * 1000; // 62 symbols every 90 s ≈ 41 Finnhub calls a minute (free plan ≈60/min, 30/s)
 const NEWS_TTL = 5 * 60 * 1000;
 
 const env = () => ({ cg: process.env.COINGECKO_API_KEY ?? "", fh: process.env.FINNHUB_API_KEY ?? "" });
@@ -72,8 +72,9 @@ export async function fetchCoinGecko(key: string): Promise<Record<string, LiveQu
 export async function fetchFinnhubQuotes(key: string): Promise<Record<string, LiveQuote>> {
   const symbols = LIVE_ASSETS.filter((a) => a.finnhub);
   const out: Record<string, LiveQuote> = {};
-  // Small batches keep us far below Finnhub's per-second cap.
+  // Small batches with a pause between them keep us far below Finnhub's per-second cap.
   for (let i = 0; i < symbols.length; i += 8) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 400));
     const batch = symbols.slice(i, i + 8);
     const rows = await Promise.allSettled(
       batch.map((a) => getJson(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(a.finnhub!)}`, { "X-Finnhub-Token": key })),
