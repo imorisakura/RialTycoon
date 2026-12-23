@@ -122,7 +122,7 @@ export const LIVE_ASSETS: LiveAsset[] = [
   s("PYPL", "PayPal", 70),
   s("BAC", "Bank of America", 45),
   s("HOOD", "Robinhood", 70),
-  s("MSTR", "Strategy (MicroStrategy)", 300),
+  s("MSTR", "Strategy", 300),
   s("KO", "Coca-Cola", 68),
   s("MCD", "McDonald's", 300),
   s("SBUX", "Starbucks", 90),
