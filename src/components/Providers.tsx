@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { PrivyAuthProvider } from "@/lib/auth/privy-auth";
 import { SimAuthProvider } from "@/lib/auth/sim-auth";
 import { MfaGateProvider } from "@/lib/mfa/gate";
+import { Reveal } from "@/components/ui/Reveal";
 import { ToastProvider } from "@/components/ui/Toasts";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
@@ -14,7 +15,10 @@ export function Providers({ children }: { children: ReactNode }) {
   const inner = (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <MfaGateProvider>{children}</MfaGateProvider>
+        <MfaGateProvider>
+          <Reveal />
+          {children}
+        </MfaGateProvider>
       </ToastProvider>
     </MotionConfig>
   );

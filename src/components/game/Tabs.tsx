@@ -216,7 +216,7 @@ export function LeaderboardTab() {
     .sort((a, b) => b.roc - a.roc);
 
   return (
-    <section className="rounded-panel border border-line bg-panel">
+    <section data-reveal className="card overflow-hidden">
       <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line px-5 py-4">
         <div>
           <h2 className="font-semibold tracking-tight text-4xl leading-none">Season leaderboard</h2>
@@ -226,9 +226,10 @@ export function LeaderboardTab() {
       </header>
       <ol>
         {rows.map((r, i) => (
-          <li key={r.name} className={`grid grid-cols-[40px_1fr_auto_auto] items-center gap-4 border-b border-line px-5 py-3 last:border-0 ${r.you ? "bg-gold/10" : ""}`}>
-            <span className={`tabular font-medium ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
-            <span className={r.you ? "font-semibold text-gold" : ""}>{r.name}</span>
+          <li key={r.name} data-on={r.you}
+            className="row grid grid-cols-[40px_1fr_auto_auto] items-center gap-4 border-b border-line px-5 py-3 last:border-0">
+            <span className={`tabular font-medium ${i === 0 ? "text-ink" : "text-muted"}`}>{i + 1}</span>
+            <span className={r.you ? "font-semibold text-ink" : ""}>{r.name}</span>
             <span className="tabular text-sm text-muted">{fmt(r.netWorth)} $RIALO</span>
             <span className={`tabular w-20 text-right font-semibold ${r.roc >= 0 ? "text-up" : "text-down"}`}>
               {r.roc >= 0 ? "+" : ""}

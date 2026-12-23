@@ -220,12 +220,12 @@ function LiveCommand({ data, selected }: { data: LiveData; selected: string }) {
               className="tabular w-full rounded-control border border-line bg-black/30 px-2.5 py-1.5 outline-none focus:border-gold"
             />
             {[50, 100, 500].map((v) => (
-              <button key={v} onClick={() => setAmount(v)} className={`rounded-control border px-2 text-xs ${amount === v ? "border-gold text-gold" : "border-line text-muted"}`}>
+              <button key={v} onClick={() => setAmount(v)} className={`rounded-control border px-2 text-xs ${amount === v ? "border-ink text-ink" : "border-line text-muted"}`}>
                 {v}
               </button>
             ))}
           </div>
-          {gated && heldValue > 0 && <p className="mt-2 text-xs text-gold">Selling more than {fmt(threshold, 0)} $RIALO needs 2FA</p>}
+          {gated && heldValue > 0 && <p className="mt-2 text-xs text-ink">Selling more than {fmt(threshold, 0)} $RIALO needs 2FA</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <motion.button whileTap={{ scale: 0.96 }} onClick={doBuy} disabled={busy} className="rounded-control bg-up py-2.5 font-semibold text-black disabled:opacity-60">
               Buy
@@ -263,7 +263,8 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
       right={<span className="text-xs text-muted">{data.market ? `Snapshot ${ago(data.market.updatedAt)}` : "Loading…"}</span>}
       className="overflow-hidden"
     >
-      <div className="-mt-1 mb-3 flex flex-wrap items-center gap-2">
+      <div className="-mt-1 mb-3 flex flex-wrap items-center gap-2 [--slide-pad:16px]">
+        <div className="flex gap-2 max-sm:w-full max-sm:slide-x">
         {FILTERS.map((f) => (
           <button
             key={f}
@@ -274,6 +275,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
             {f === "all" ? `All (${LIVE_ASSETS.length})` : CATEGORY_LABEL[f]}
           </button>
         ))}
+        </div>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -301,7 +303,7 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
                   key={a.id}
                   onClick={() => onSelect(a.id)}
                   aria-selected={selected === a.id}
-                  className={`cursor-pointer border-t border-line transition ${selected === a.id ? "bg-panel-2" : "hover:bg-panel-2"}`}
+                  className="row cursor-pointer border-t border-line"
                 >
                   <td className="py-2.5 pr-2">
                     <button className="flex items-center gap-2.5 text-left" onClick={() => onSelect(a.id)}>
@@ -355,7 +357,7 @@ function NewsFeed() {
             <p className="text-xs text-faint">
               {new Date(n.datetime * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {n.source.toUpperCase()}
             </p>
-            <a href={n.url} target="_blank" rel="noopener noreferrer" className="mt-1 block text-sm font-medium hover:text-gold">
+            <a href={n.url} target="_blank" rel="noopener noreferrer" className="mt-1 block text-sm font-medium underline-offset-4 hover:underline">
               {n.headline}
             </a>
           </li>

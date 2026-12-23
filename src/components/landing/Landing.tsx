@@ -1,7 +1,5 @@
 "use client";
 
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GoogleButton } from "@/components/ui/GoogleButton";
 import { AssetLogo } from "@/components/ui/Icons";
@@ -9,7 +7,6 @@ import { Change, Rolling, usd } from "@/components/ui/Rolling";
 import { useSharedMarket } from "@/lib/market/LiveMarketContext";
 import { CATEGORY_LABEL, LIVE_ASSETS, LIVE_BY_ID, type LiveCategory, type LiveQuote, type QuoteSource } from "@/lib/market/universe";
 
-gsap.registerPlugin(ScrollTrigger);
 
 /** Mechanic → the Rialo feature that would run it → what that feature removes. Used here and in the game's info panel. */
 export const RIALO_MAPPING = [
@@ -35,21 +32,6 @@ export const SOURCE_NAME: Record<QuoteSource, string> = {
   sim: "Sim, no data",
 };
 
-function useEnter(root: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.set("[data-enter]", { y: 16, opacity: 0 });
-      ScrollTrigger.batch("[data-enter]", {
-        start: "top 90%",
-        onEnter: (b) => gsap.to(b, { y: 0, opacity: 1, duration: 0.24, ease: "power2.out", stagger: 0.04, overwrite: true }),
-      });
-    }, el);
-    return () => ctx.revert();
-  }, [root]);
-}
-
 export function Landing() {
   const { quotes, stream, market } = useSharedMarket();
   const ref = useRef<HTMLDivElement>(null);
@@ -64,7 +46,6 @@ export function Landing() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  useEnter(ref);
   const liveCount = Object.values(quotes).filter((q) => q.source !== "sim").length;
 
   return (
@@ -89,8 +70,9 @@ export function Landing() {
       <Tape quotes={quotes} />
 
       {/* Hero: the board is the product, read from the live feed. */}
+      <div className="ruled">
       <section className="mx-auto grid max-w-7xl gap-12 px-5 pb-20 pt-14 md:px-8 lg:grid-cols-[5fr_7fr] lg:gap-16 lg:pb-28 lg:pt-20">
-        <div className="flex flex-col justify-center" data-enter>
+        <div className="flex flex-col justify-center" data-reveal>
           <h1 className="text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[68px]">Trade the real world.</h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
             Bitcoin, Nvidia, gold and oil at live market prices, traded with play money. Sign in with Google and you start with{" "}
@@ -102,45 +84,52 @@ export function Landing() {
           <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6 text-sm">
             <div>
               <dt className="text-muted">Markets</dt>
-              <dd className="tabular mt-1 text-2xl font-semibold">{LIVE_ASSETS.length}</dd>
+              <dd className="tabular mt-2 text-2xl font-semibold">
+                <span className="flap">{LIVE_ASSETS.length}</span>
+              </dd>
             </div>
             <div>
               <dt className="text-muted">Live now</dt>
-              <dd className="tabular mt-1 text-2xl font-semibold">{market ? liveCount : "…"}</dd>
+              <dd className="tabular mt-2 text-2xl font-semibold">
+                <span className="flap">{market ? liveCount : "…"}</span>
+              </dd>
             </div>
             <div>
               <dt className="text-muted">US session</dt>
-              <dd className="mt-1 text-2xl font-semibold">{market ? (market.usMarketOpen ? "Open" : "Closed") : "…"}</dd>
+              <dd className="mt-2 text-2xl font-semibold">
+                <span className="flap">{market ? (market.usMarketOpen ? "Open" : "Closed") : "…"}</span>
+              </dd>
             </div>
           </dl>
         </div>
         <Board quotes={quotes} stream={stream} />
       </section>
+      </div>
 
       <Markets quotes={quotes} />
 
       {/* How it works */}
       <section id="how" className="scroll-mt-16 border-t border-line">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 md:px-8 lg:grid-cols-[5fr_7fr] lg:gap-16 lg:py-28">
-          <h2 data-enter className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">
+          <h2 data-reveal className="self-start text-4xl font-semibold tracking-[-0.03em] md:text-5xl lg:sticky lg:top-24">
             How a game works
           </h2>
-          <ol className="space-y-8 text-[17px] leading-relaxed text-muted">
-            <li data-enter>
+          <ol className="text-[17px] leading-relaxed text-muted max-md:slide-x max-md:gap-3 max-md:pb-1 md:space-y-8">
+            <li data-reveal className="max-md:card max-md:w-[82%] max-md:p-5">
               <p className="font-medium text-ink">Sign in with Google.</p>
               Privy creates an embedded wallet after your first login. There is no seed phrase to write down and no extension to install.
             </li>
-            <li data-enter>
+            <li data-reveal className="max-md:card max-md:w-[82%] max-md:p-5">
               <p className="font-medium text-ink">Trade the Live Market.</p>
               You get 10,000 $RIALO of play money, worth 1 USD each. Crypto trades around the clock; US stocks and the ETFs that track gold, oil and
               copper trade during the New York session.
             </li>
-            <li data-enter>
+            <li data-reveal className="max-md:card max-md:w-[82%] max-md:p-5">
               <p className="font-medium text-ink">Or play the Simulation Season.</p>
               Eight assets, fourteen world events that move them, yield every cycle, a sealed-bid auction and a leaderboard ranked by return on
               capital. Reach 25,000 $RIALO to become a Tycoon.
             </li>
-            <li data-enter>
+            <li data-reveal className="max-md:card max-md:w-[82%] max-md:p-5">
               <p className="font-medium text-ink">Protect the big moves.</p>
               Sells above 100 $RIALO, auction bids, withdrawals and wallet export ask for a passkey or an authenticator code. Small trades never
               do.
@@ -150,18 +139,18 @@ export function Landing() {
       </section>
 
       {/* Why Rialo */}
-      <section id="rialo" className="scroll-mt-16 border-t border-line bg-panel">
+      <section id="rialo" className="scroll-mt-16 border-t border-line bg-bg-2">
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 lg:py-28">
           <div className="grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">
-            <h2 data-enter className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">
+            <h2 data-reveal className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">
               Built for Rialo
             </h2>
-            <p data-enter className="max-w-xl text-[17px] leading-relaxed text-muted">
+            <p data-reveal className="max-w-xl text-[17px] leading-relaxed text-muted">
               Rialo is a Layer 1 from Subzero Labs, compatible with the Solana VM but not the Solana network. Each part of the game maps to a
               Rialo feature that would run it on-chain. Today the game uses a mock adapter and calls no Rialo RPC.
             </p>
           </div>
-          <div className="mt-12" data-enter>
+          <div className="mt-12" data-reveal>
             <table className="block w-full text-left md:table">
               <thead className="hidden text-sm text-muted md:table-header-group">
                 <tr className="border-b border-line">
@@ -172,9 +161,9 @@ export function Landing() {
               </thead>
               <tbody className="block border-t border-line md:table-row-group md:border-t-0">
                 {RIALO_MAPPING.map((m) => (
-                  <tr key={m.mechanic} className="block border-b border-line py-4 md:table-row md:py-0">
+                  <tr key={m.mechanic} className="row block border-b border-line py-4 md:table-row md:py-0">
                     <td className="block text-lg font-medium md:table-cell md:py-5 md:pr-6">{m.mechanic}</td>
-                    <td className="block text-gold md:table-cell md:py-5 md:pr-6 md:text-lg">{m.feature}</td>
+                    <td className="block text-ink md:table-cell md:py-5 md:pr-6 md:text-lg">{m.feature}</td>
                     <td className="mt-1 block text-muted md:mt-0 md:table-cell md:py-5">{m.detail}</td>
                   </tr>
                 ))}
@@ -249,8 +238,8 @@ function StreamState({ stream }: { stream: string }) {
 
 function Board({ quotes, stream }: { quotes: Record<string, LiveQuote>; stream: string }) {
   return (
-    <div data-enter className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+    <div data-reveal className="card overflow-hidden">
+      <div className="card-head flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
         <span className="font-medium">Live board</span>
         <StreamState stream={stream} />
       </div>
@@ -259,7 +248,7 @@ function Board({ quotes, stream }: { quotes: Record<string, LiveQuote>; stream: 
           const a = LIVE_BY_ID[id];
           const q = quotes[id];
           return (
-            <li key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line px-5 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_96px]">
+            <li key={id} className="row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line px-5 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_96px]">
               <div className="flex min-w-0 items-center gap-3">
                 <AssetLogo id={id} category={a.category} size={32} />
                 <div className="min-w-0">
@@ -288,23 +277,27 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
   const [tab, setTab] = useState<LiveCategory>("crypto");
   const rows = useMemo(() => LIVE_ASSETS.filter((a) => a.category === tab), [tab]);
   return (
-    <section id="markets" className="scroll-mt-16 border-t border-line">
+    <section id="markets" className="scroll-mt-16 border-t border-line bg-bg-2">
       <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 lg:py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div data-enter>
+          <div data-reveal>
             <h2 className="text-4xl font-semibold tracking-[-0.03em] md:text-5xl">Every market in the game</h2>
             <p className="mt-3 max-w-xl text-muted">
               Gold, oil, copper and the other commodities are priced through the US-listed ETFs that track them. Each row names its source.
             </p>
           </div>
-          <div role="tablist" aria-label="Market category" className="flex flex-wrap gap-1 rounded-[var(--radius-control)] border border-line p-1">
+          <div
+            role="tablist"
+            aria-label="Market category"
+            className="flex gap-1 rounded-control border border-line bg-bg p-1 max-md:w-full max-md:snap-x max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+          >
             {TABS.map((t) => (
               <button
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`tx rounded-control px-3.5 py-1.5 text-sm ${tab === t ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                className={`tx shrink-0 snap-start rounded-control px-3.5 py-1.5 text-sm ${tab === t ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
               >
                 {CATEGORY_LABEL[t]}
                 <span className="tabular ml-1.5 opacity-60">{LIVE_ASSETS.filter((a) => a.category === t).length}</span>
@@ -324,10 +317,10 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((a) => {
+              {rows.map((a, i) => {
                 const q = quotes[a.id];
                 return (
-                  <tr key={a.id} className="border-b border-line">
+                  <tr key={a.id} data-reveal style={{ "--i": i } as React.CSSProperties} className="row border-b border-line">
                     <td className="py-3.5 pr-3 sm:pr-4">
                       <span className="flex min-w-0 items-center gap-3">
                         <AssetLogo id={a.id} category={a.category} size={28} />

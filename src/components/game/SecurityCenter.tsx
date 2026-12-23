@@ -72,7 +72,7 @@ export function SecurityCenter() {
         {auth.mode === "simulated" && <Badge tone="warn">Simulated sign-in for UI review</Badge>}
       </div>
 
-      <section className="rounded-panel border border-line bg-panel p-5">
+      <section data-reveal className="card p-5">
         <h2 className="font-semibold">How your account is protected</h2>
         <p className="mt-2 text-sm text-muted">
           You sign in with Google and Privy creates an embedded wallet for you. Its key is split with Shamir Secret Sharing and is
@@ -93,7 +93,7 @@ export function SecurityCenter() {
         </dl>
       </section>
 
-      <section className="rounded-panel border border-line bg-panel p-5">
+      <section data-reveal className="card p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">Two-factor authentication</h2>
           {enrolled.length ? <Badge tone="up">On</Badge> : <Badge tone="muted">Not set up</Badge>}
@@ -101,12 +101,12 @@ export function SecurityCenter() {
         <ul className="mt-4 space-y-2 text-sm">
           <li className="flex items-center justify-between rounded-panel border border-line p-3">
             <span>
-              <KeyIcon className="mr-2 inline h-4 w-4 text-gold" />Passkey <span className="text-xs text-gold">recommended</span>
+              <KeyIcon className="mr-2 inline h-4 w-4 text-muted" />Passkey <span className="text-xs text-muted">recommended</span>
             </span>
             <span className="text-muted">{enrolled.includes("passkey") ? "Enrolled" : "Not enrolled"}</span>
           </li>
           <li className="flex items-center justify-between rounded-panel border border-line p-3">
-            <span><ClockIcon className="mr-2 inline h-4 w-4 text-gold" />Authenticator app (TOTP), the fallback</span>
+            <span><ClockIcon className="mr-2 inline h-4 w-4 text-muted" />Authenticator app (TOTP), the fallback</span>
             <span className="text-muted">{enrolled.includes("totp") ? "Enrolled" : "Not enrolled"}</span>
           </li>
           <li className="flex items-center justify-between rounded-panel border border-line p-3 opacity-60">
@@ -120,7 +120,7 @@ export function SecurityCenter() {
         <p className="mt-2 text-xs text-muted">Optional and never forced. You can keep trading small amounts without it.</p>
       </section>
 
-      <section className="rounded-panel border border-line bg-panel p-5">
+      <section data-reveal className="card p-5">
         <h2 className="font-semibold">When we ask for 2FA</h2>
         <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
           {(Object.keys(ACTION_COPY) as SensitiveAction[]).map((a) => (
@@ -148,7 +148,7 @@ export function SecurityCenter() {
         </p>
       </section>
 
-      <section className="rounded-panel border border-line bg-panel p-5">
+      <section data-reveal className="card p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">Devices</h2>
           <button onClick={revokeOthers} className="rounded-control border border-line px-3 py-1.5 text-xs hover:border-gold">

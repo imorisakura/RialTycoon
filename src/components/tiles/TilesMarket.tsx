@@ -80,8 +80,9 @@ export function TilesMarket() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-5 pb-20 pt-12 md:px-8 md:pt-16">
-        <section className="grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16">
+      <main className="pb-20">
+        <div className="ruled">
+        <section className="mx-auto grid max-w-7xl gap-10 px-5 pb-16 pt-12 md:px-8 md:pt-16 lg:grid-cols-[5fr_7fr] lg:gap-16">
           <div>
             <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.03em] md:text-6xl">{COLLECTION_NAME}</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
@@ -91,35 +92,43 @@ export function TilesMarket() {
             <dl className="mt-8 grid max-w-md grid-cols-3 gap-4 border-t border-line pt-6">
               <div>
                 <dt className="text-sm text-muted">Supply</dt>
-                <dd className="tabular mt-1 text-2xl font-semibold">{n(COLLECTION_SUPPLY)}</dd>
+                <dd className="tabular mt-2 text-2xl font-semibold">
+                  <span className="flap">{n(COLLECTION_SUPPLY)}</span>
+                </dd>
               </div>
               <div>
                 <dt className="text-sm text-muted">Minted</dt>
-                <dd className="tabular mt-1 text-2xl font-semibold">{loading ? "…" : n(totalMinted)}</dd>
+                <dd className="tabular mt-2 text-2xl font-semibold">
+                  <span className="flap">{loading ? "…" : n(totalMinted)}</span>
+                </dd>
               </div>
               <div>
                 <dt className="text-sm text-muted">Available</dt>
-                <dd className="tabular mt-1 text-2xl font-semibold">{loading ? "…" : n(COLLECTION_SUPPLY - totalMinted)}</dd>
+                <dd className="tabular mt-2 text-2xl font-semibold">
+                  <span className="flap">{loading ? "…" : n(COLLECTION_SUPPLY - totalMinted)}</span>
+                </dd>
               </div>
             </dl>
           </div>
 
-          <div className="grid gap-px self-start overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-3">
+          <div className="self-start max-md:slide-x max-md:gap-3 md:card md:grid md:grid-cols-3 md:overflow-hidden">
             {[
               { title: "Earn TP", body: `Orders, check-ins and tasks pay Tycoon Points. Play earns up to ${ACTIVITY_CAP} TP a day, tasks and check-ins add more.` },
               { title: "Convert", body: `${TP_PER_TYCOON} TP buys 1 Tycoon (${TYCOON_TICKER}) in the Collection tab. Conversion is one way.` },
               { title: "Exchange", body: "Pick a rarity and pay its price in Tycoon. The token number is drawn at random from the tiles of that rarity still available." },
             ].map((s) => (
-              <div key={s.title} className="bg-panel p-5">
+              <div key={s.title} data-reveal className="p-5 max-md:card max-md:w-[78%] md:border-l md:border-line md:first:border-l-0">
                 <h2 className="font-semibold">{s.title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
               </div>
             ))}
           </div>
         </section>
+        </div>
 
-        <section className="mt-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        <section className="border-t border-line bg-bg-2">
+        <div className="mx-auto max-w-7xl px-5 py-16 md:px-8">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Supply by rarity</h2>
             <p className="text-sm text-muted">Higher rarity, smaller supply.</p>
           </div>
@@ -134,12 +143,12 @@ export function TilesMarket() {
               </tr>
             </thead>
             <tbody>
-              {RARITIES.map((r) => {
+              {RARITIES.map((r, i) => {
                 const total = supplyOf(r);
                 const used = mintedIn(r.first, r.last);
                 const left = total - used;
                 return (
-                  <tr key={r.id} className="border-b border-line">
+                  <tr key={r.id} data-reveal style={{ "--i": i } as React.CSSProperties} className="row border-b border-line">
                     <td className="py-4 pr-3">
                       <div className="flex items-center gap-3">
                         <TileArt tokenId={r.first} className="w-10 shrink-0" />
@@ -171,17 +180,18 @@ export function TilesMarket() {
               })}
             </tbody>
           </table>
+        </div>
         </section>
 
-        <section className="mt-16">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="mx-auto max-w-7xl border-t border-line px-5 pt-16 md:px-8">
+          <div data-reveal className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">All {n(COLLECTION_SUPPLY)} tiles</h2>
             <label className="flex items-center gap-2 text-sm text-muted">
               <input type="checkbox" checked={availableOnly} onChange={(e) => setAvailableOnly(e.target.checked)} className="accent-[var(--color-ink)]" />
               Available only
             </label>
           </div>
-          <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by rarity">
+          <div className="mt-4 flex gap-1.5 max-md:slide-x md:flex-wrap" role="group" aria-label="Filter by rarity">
             {(["all", ...RARITIES.map((r) => r.id)] as const).map((id) => {
               const on = filter === id;
               const label = id === "all" ? "All" : RARITIES.find((r) => r.id === id)!.name;
@@ -206,10 +216,10 @@ export function TilesMarket() {
             <p className="mt-8 text-muted">Every tile in this rarity has been minted.</p>
           ) : (
             <ul className="mt-6 grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-2.5 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12">
-              {shown.slice(0, limit).map((id) => {
+              {shown.slice(0, limit).map((id, i) => {
                 const taken = minted.has(id);
                 return (
-                  <li key={id} className={taken ? "opacity-40" : ""}>
+                  <li key={id} data-reveal style={{ "--i": i % 12 } as React.CSSProperties} className={taken ? "opacity-40" : ""}>
                     <TileArt tokenId={id} />
                     <p className="tabular mt-1 text-xs">{serial(id)}</p>
                     <p className="text-xs text-muted">{loading ? "…" : taken ? "Minted" : "Available"}</p>
@@ -230,7 +240,7 @@ export function TilesMarket() {
           )}
         </section>
 
-        <p className="mt-14 max-w-2xl text-sm text-muted">
+        <p className="mx-auto mt-14 max-w-7xl px-5 text-sm text-muted md:px-8">
           {supply?.source === "server"
             ? "Supply comes from the RialTycoon server ledger, shared by every player. "
             : "Simulation: the server ledger is not connected, so minted counts come from tiles exchanged in this browser. "}

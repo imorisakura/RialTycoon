@@ -18,8 +18,8 @@ export function SimBadge() {
 
 export function Panel({ title, right, children, className = "" }: { title: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`flex min-h-0 flex-col rounded-panel border border-line bg-panel ${className}`}>
-      <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+    <section data-reveal className={`card flex min-h-0 flex-col ${className}`}>
+      <header className="card-head flex items-center justify-between gap-2 rounded-t-panel border-b border-line px-4 py-3">
         <h2 className="text-sm font-medium text-muted">{title}</h2>
         {right}
       </header>
@@ -57,7 +57,7 @@ export function TargetBar({ netWorth }: { netWorth: number }) {
       <div>
         <div className="flex justify-between text-xs text-muted">
           <span>
-            Tier: <span className="font-semibold text-gold">{tier.name}</span>
+            Tier: <span className="font-semibold text-ink">{tier.name}</span>
             {next && <> → {next.name} at {fmt(next.minNetWorth, 0)}</>}
           </span>
           <span className="tabular">{next ? `${(pct * 100).toFixed(0)}%` : "Max tier"}</span>
@@ -77,14 +77,14 @@ export function RialoInfoModal({ open, onClose }: { open: boolean; onClose: () =
     <Modal open={open} onClose={onClose} title="How this would run on Rialo">
       <div className="space-y-3 text-sm">
         <p className="text-muted">
-          Adapter: <span className="text-gold">{rialo.mode}</span> ({rialo.networkLabel}). Every Simulation Season price and every balance is a
+          Adapter: <span className="text-ink">{rialo.mode}</span> ({rialo.networkLabel}). Every Simulation Season price and every balance is a
           local simulation until the Rialo devnet is verified live.
         </p>
         <ul className="space-y-2">
           {RIALO_MAPPING.map((m) => (
             <li key={m.mechanic} className="rounded-panel border border-line p-3">
               <p>
-                <span className="font-semibold">{m.mechanic}</span> <span className="text-gold">→ {m.feature}</span>
+                <span className="font-semibold">{m.mechanic}</span> <span className="text-muted">→ {m.feature}</span>
               </p>
               <p className="text-xs text-muted">{m.detail}</p>
             </li>

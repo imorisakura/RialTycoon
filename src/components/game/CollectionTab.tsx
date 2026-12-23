@@ -249,7 +249,7 @@ export function CollectionTab() {
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6">
               {tiles.map((t) => (
                 <li key={t.tokenId}>
-                  <button onClick={() => setRevealed(t)} className="tx w-full rounded-panel border border-line bg-panel-2 p-2 text-left hover:border-muted">
+                  <button onClick={() => setRevealed(t)} className="card card-press w-full bg-panel-2 p-2 text-left">
                     <TileArt tokenId={t.tokenId} />
                     <p className="tabular mt-1.5 text-sm font-medium">{serial(t.tokenId)}</p>
                     <p className="text-xs text-muted">{rarityOf(t.tokenId).name}</p>

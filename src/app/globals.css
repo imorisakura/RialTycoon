@@ -3,6 +3,10 @@
 /* Tokens: see DESIGN.md. Every colour, radius and duration in the UI comes from here. */
 @theme {
   --color-bg: #0a0b0d;
+  /* One step up from the ground: alternate sections of the landing and /tiles. */
+  --color-bg-2: #0d0f12;
+  /* Hairline on hover and on a pressed card. */
+  --color-line-strong: #343a44;
   --color-panel: #121418;
   --color-panel-2: #181b20;
   --color-line: #262a31;
@@ -29,6 +33,7 @@
 
 html {
   background: var(--color-bg);
+  -webkit-tap-highlight-color: transparent;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -67,6 +72,148 @@ li {
   transition-property: color, background-color, border-color, opacity, transform;
   transition-duration: var(--duration-state);
   transition-timing-function: var(--ease-board);
+}
+
+/* Touch: no 300ms delay, and every enabled control dips a little when pressed. */
+button,
+a,
+[role="button"],
+summary {
+  touch-action: manipulation;
+}
+button.tx:not(:disabled):active,
+a.tx:active {
+  transform: scale(0.98);
+}
+
+/*
+ * Cards: the board's panels. Vault steel, not glass: one surface step, a hairline, and a
+ * lit top edge where the light of the floor catches the steel.
+ */
+@utility card {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  transition-property: border-color, transform, background-color;
+  transition-duration: var(--duration-state);
+  transition-timing-function: var(--ease-board);
+}
+/* The strip a card's title sits on. */
+@utility card-head {
+  background-color: rgb(255 255 255 / 0.018);
+}
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--color-line-strong);
+  }
+}
+/* A card that is itself a control: pressing it sinks it by a hair. */
+@utility card-press {
+  cursor: pointer;
+  &:active {
+    transform: scale(0.99);
+    border-color: var(--color-line-strong);
+  }
+}
+
+/* Board rows: a surface step on hover, a deeper one while pressed, an ink rail when selected. */
+@utility row {
+  transition: background-color var(--duration-state) var(--ease-board);
+  &:active {
+    background-color: rgb(255 255 255 / 0.06);
+  }
+  &[aria-selected="true"],
+  &[data-on="true"] {
+    background-color: rgb(255 255 255 / 0.05);
+  }
+  &[aria-selected="true"] > :first-child,
+  &[data-on="true"] > :first-child {
+    box-shadow: inset 2px 0 0 var(--color-ink);
+  }
+}
+@media (hover: hover) {
+  .row:hover {
+    background-color: rgb(255 255 255 / 0.03);
+  }
+}
+
+/*
+ * Signature: the flap hinge from the logo. Key figures sit on one split-flap tile, a lighter top
+ * flap and a darker bottom flap cut by the hinge line. A tone step inside one neutral, not a gradient.
+ */
+@utility flap {
+  display: inline-block;
+  padding: 0.08em 0.2em;
+  border-radius: var(--radius-control);
+  background-image: linear-gradient(
+    to bottom,
+    #1d2026 0,
+    #1d2026 calc(50% - 0.5px),
+    #050608 calc(50% - 0.5px),
+    #050608 calc(50% + 0.5px),
+    #15171c calc(50% + 0.5px)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Board ruling behind a hero: the lines of an empty quote board, fading out downward. */
+@utility ruled {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px),
+      linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+    background-size: 100% 56px, 25% 100%;
+    mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%);
+  }
+}
+
+/* Sideways slide with snap: chip rows and step cards on phones. Bleeds to the page edge. */
+@utility slide-x {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-inline: calc(var(--slide-pad, 20px) * -1);
+  padding-inline: var(--slide-pad, 20px);
+  scroll-padding-inline: var(--slide-pad, 20px);
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+/*
+ * Scroll reveal: [data-reveal] blocks rise 16px and fade in once, the first time they enter the
+ * viewport. <Reveal /> marks them data-in="1" (play) or "0" (already on screen at load, no play).
+ * Hidden only once <Reveal /> has run, so nothing stays hidden without JavaScript. An animation,
+ * not a transition, so hover and press transitions on the same element are never delayed.
+ * Rows set --i for a short stagger, capped at eight steps.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+html.reveal-on [data-reveal]:not([data-in]) {
+  opacity: 0;
+}
+html.reveal-on [data-reveal][data-in="1"] {
+  animation: reveal var(--duration-enter) var(--ease-board) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
 }
 
 /* Ticker tape (allowed by DESIGN.md: it shows live quotes). */
@@ -117,6 +264,11 @@ li {
   }
   .roll-strip {
     transition: none;
+  }
+  button.tx:not(:disabled):active,
+  a.tx:active,
+  .card-press:active {
+    transform: none;
   }
 }
 

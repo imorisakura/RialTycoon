@@ -114,14 +114,14 @@ function Command({ selected }: { selected: AssetId }) {
               className="tabular w-full rounded-control border border-line bg-black/30 px-2.5 py-1.5 outline-none focus:border-gold"
             />
             {[1, 5, 10].map((n) => (
-              <button key={n} onClick={() => setQty(n)} className={`rounded-control border px-2.5 text-xs ${qty === n ? "border-gold text-gold" : "border-line text-muted"}`}>
+              <button key={n} onClick={() => setQty(n)} className={`rounded-control border px-2.5 text-xs ${qty === n ? "border-ink text-ink" : "border-line text-muted"}`}>
                 {n}
               </button>
             ))}
           </div>
           <p className="mt-2 text-xs text-muted">
             Order value <span className="tabular text-ink">{fmt(value)}</span> $RIALO
-            {sellGated && held > 0 && <span className="text-gold">. Selling this needs 2FA.</span>}
+            {sellGated && held > 0 && <span className="text-ink">. Selling this needs 2FA.</span>}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <motion.button whileTap={{ scale: 0.96 }} onClick={doBuy} className="rounded-control bg-up py-2.5 font-semibold text-black">
@@ -156,7 +156,7 @@ function MarketLive({ selected, onSelect }: { selected: AssetId; onSelect: (id: 
   const cycle = useGame((s) => s.cycle);
 
   return (
-    <Panel title="Market Live" right={<span className="text-xs text-muted">Cycle {cycle} · <span className="text-gold">SIMULATION</span></span>} className="overflow-hidden">
+    <Panel title="Market Live" right={<span className="text-xs text-muted">Cycle {cycle}, simulation</span>} className="overflow-hidden">
       <div className="-mx-4 -mt-4 mb-3 overflow-hidden border-b border-line bg-black/20 py-1.5">
         <div className="marquee flex w-max gap-6 whitespace-nowrap text-xs">
           {[...ASSETS, ...ASSETS].map((a, i) => (
@@ -188,7 +188,7 @@ function MarketLive({ selected, onSelect }: { selected: AssetId; onSelect: (id: 
                   key={a.id}
                   onClick={() => onSelect(a.id)}
                   aria-selected={selected === a.id}
-                  className={`cursor-pointer border-t border-line transition ${selected === a.id ? "outline outline-1 -outline-offset-1 outline-gold/60" : "hover:bg-panel-2"}`}
+                  className="row cursor-pointer border-t border-line"
                 >
                   <td className="py-2.5 pr-2">
                     <button className="flex items-center gap-2 text-left" onClick={() => onSelect(a.id)}>
@@ -226,7 +226,7 @@ function WorldEvents({ onOpenInfo }: { onOpenInfo: () => void }) {
     <Panel
       title="World Events"
       right={
-        <button onClick={onOpenInfo} className="text-xs text-gold hover:underline">
+        <button onClick={onOpenInfo} className="text-xs text-ink underline-offset-4 hover:underline">
           How this runs on Rialo
         </button>
       }
