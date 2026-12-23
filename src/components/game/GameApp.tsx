@@ -12,7 +12,7 @@ import { netWorthOf, useGame } from "@/lib/game/store";
 import { RialoInfoModal, SimBadge, TargetBar } from "./bits";
 import { useLive } from "@/lib/game/live-store";
 import { useLiveMarket } from "@/lib/market/useLiveMarket";
-import { LiveDashboard, LivePortfolio, LivePricesBadge, LiveStatus } from "./LiveTerminal";
+import { LiveDashboard, LivePortfolio, LiveStatus } from "./LiveTerminal";
 import { Dashboard } from "./Dashboard";
 import { AuctionTab, LeaderboardTab, PortfolioTab } from "./Tabs";
 import { TasksTab } from "./TasksTab";
@@ -22,11 +22,11 @@ import { ledger } from "@/lib/ledger/client";
 import { claimableCount, useTasks } from "@/lib/game/tasks-store";
 
 type Mode = "live" | "season";
-const TABS = {
-  live: ["Markets", "Portfolio", "Tasks", "Collection"],
-  season: ["Dashboard", "Portfolio", "Auction", "Leaderboard", "Tasks", "Collection"],
-} as const;
-type Tab = (typeof TABS)[Mode][number];
+/** Live Market is the game; Simulation Season opens from its own tab and keeps its own sub-tabs. */
+const TABS = ["Markets", "Portfolio", "Tasks", "Collection", "Season"] as const;
+type Tab = (typeof TABS)[number];
+const SEASON_TABS = ["Dashboard", "Portfolio", "Auction", "Leaderboard", "Tasks"] as const;
+type SeasonTab = (typeof SEASON_TABS)[number];
 const MODE_KEY = "rt-mode";
 
 export function GameApp() {
@@ -63,8 +63,9 @@ function Terminal() {
   const user = auth.user!;
   const ownerId = useGame((s) => s.ownerId);
   const ready = ownerId === user.id;
-  const [mode, setModeState] = useState<Mode>("live");
-  const [tab, setTab] = useState<Tab>("Markets");
+  const [tab, setTabState] = useState<Tab>("Markets");
+  const [seasonTab, setSeasonTab] = useState<SeasonTab>("Dashboard");
+  const mode: Mode = tab === "Season" ? "season" : "live";
   const [infoOpen, setInfoOpen] = useState(false);
   const netWorth = useGame(netWorthOf);
   const ensureLive = useLive((s) => s.ensureAccount);
@@ -73,10 +74,7 @@ function Terminal() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(MODE_KEY);
-      if (saved === "season") {
-        setModeState("season");
-        setTab("Dashboard");
-      }
+      if (saved === "season") setTabState("Season");
     } catch {}
   }, []);
   useEffect(() => ensureLive(user.id), [ensureLive, user.id]);
@@ -89,13 +87,13 @@ function Terminal() {
   useEffect(() => {
     void ledger.init(auth.mode, user.id, auth.getToken);
   }, [auth.mode, user.id, auth.getToken]);
-  const waiting = useTasks((s) => claimableCount(s, mode));
+  const liveWaiting = useTasks((s) => claimableCount(s, "live"));
+  const seasonWaiting = useTasks((s) => claimableCount(s, "season"));
 
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    setTab(TABS[m][0]);
+  const setTab = (t: Tab) => {
+    setTabState(t);
     try {
-      localStorage.setItem(MODE_KEY, m);
+      localStorage.setItem(MODE_KEY, t === "Season" ? "season" : "live");
     } catch {}
   };
 
@@ -110,47 +108,27 @@ function Terminal() {
             <CoinMark />
             RialTycoon
           </Link>
-          <div role="group" aria-label="Game mode" className="order-3 flex rounded-control border border-line p-0.5 text-xs md:order-2">
-            {(["live", "season"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                aria-pressed={mode === m}
-                aria-label={m === "live" ? "Live Market" : "Simulation Season"}
-                className={`rounded-control px-2.5 py-1 ${mode === m ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
-              >
-                {m === "live" ? (
-                  "Live Market"
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Simulation </span>Season
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-          <span className="order-4 md:order-3">{mode === "season" ? <SimBadge /> : <LivePricesBadge quotes={liveData.quotes} />}</span>
-          <nav
-            className={`order-last grid w-full gap-1 md:order-4 md:ml-2 md:flex md:w-auto ${TABS[mode].length > 4 ? "grid-cols-3" : "grid-cols-4"}`}
-            aria-label="Game tabs"
-          >
-            {TABS[mode].map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                aria-current={tab === t}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-control px-2 py-1.5 text-sm md:px-3 ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
-              >
-                {t}
-                {t === "Tasks" && waiting > 0 && (
-                  <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-xs font-semibold text-black" aria-label={`${waiting} rewards to claim`}>
-                    {waiting}
-                  </span>
-                )}
-              </button>
-            ))}
+          <nav className="order-last flex w-full gap-1 [--slide-pad:12px] max-md:slide-x md:order-2 md:ml-4 md:w-auto" aria-label="Game tabs">
+            {TABS.map((t) => {
+              const waiting = t === "Tasks" ? liveWaiting : t === "Season" ? seasonWaiting : 0;
+              return (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  aria-current={tab === t}
+                  className={`tx inline-flex items-center justify-center gap-1.5 rounded-control px-3 py-1.5 text-sm ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
+                >
+                  {t}
+                  {waiting > 0 && (
+                    <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-xs font-semibold text-black" aria-label={`${waiting} rewards to claim`}>
+                      {waiting}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
-          <div className="order-2 ml-auto flex items-center gap-2 md:order-5">
+          <div className="order-2 ml-auto flex items-center gap-2 md:order-3">
             <button
               onClick={() => setTab("Collection")}
               className="tx rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink"
@@ -158,7 +136,7 @@ function Terminal() {
             >
               <span className="tabular font-semibold text-ink">{points.toLocaleString("en-US")}</span> TP
             </button>
-            <button onClick={() => setInfoOpen(true)} className={`hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink ${mode === "season" ? "2xl:block" : "sm:block"}`}>
+            <button onClick={() => setInfoOpen(true)} className="tx hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink sm:block">
               Why Rialo?
             </button>
             <Link
@@ -185,13 +163,29 @@ function Terminal() {
           </>
         ) : ready ? (
           <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <nav className="flex gap-1 [--slide-pad:12px] max-sm:w-full max-sm:slide-x" aria-label="Season tabs">
+                {SEASON_TABS.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setSeasonTab(t)}
+                    aria-current={seasonTab === t}
+                    className={`tx rounded-control border px-3 py-1.5 text-sm ${seasonTab === t ? "border-line-strong bg-panel-2 text-ink" : "border-transparent text-muted hover:text-ink"}`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              <span className="flex items-center gap-2 text-xs text-muted sm:ml-auto">
+                <SimBadge /> Prices move with world events, not markets
+              </span>
+            </div>
             <TargetBar netWorth={netWorth} />
-            {tab === "Dashboard" && <Dashboard onOpenInfo={() => setInfoOpen(true)} />}
-            {tab === "Portfolio" && <PortfolioTab />}
-            {tab === "Auction" && <AuctionTab />}
-            {tab === "Leaderboard" && <LeaderboardTab />}
-            {tab === "Tasks" && <TasksTab mode="season" />}
-            {tab === "Collection" && <CollectionTab />}
+            {seasonTab === "Dashboard" && <Dashboard onOpenInfo={() => setInfoOpen(true)} />}
+            {seasonTab === "Portfolio" && <PortfolioTab />}
+            {seasonTab === "Auction" && <AuctionTab />}
+            {seasonTab === "Leaderboard" && <LeaderboardTab />}
+            {seasonTab === "Tasks" && <TasksTab mode="season" />}
           </>
         ) : (
           <p className="py-20 text-center text-muted">Setting up your account…</p>

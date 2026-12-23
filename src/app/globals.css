@@ -74,6 +74,46 @@ li {
   transition-timing-function: var(--ease-board);
 }
 
+/*
+ * Cursors, mouse and trackpad only (touch shows none). The arrow is ink on a dark outline so it
+ * reads over any surface; a control adds the split-flap tile from the logo at its foot; data you
+ * read across, the quote board and market tables, takes the chart crosshair of a trading terminal.
+ */
+@media (pointer: fine) {
+  html {
+    cursor: url("/cursors/arrow.svg") 4 3, default;
+  }
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  summary,
+  label[for],
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  .cursor-pointer,
+  .card-press {
+    cursor: url("/cursors/pointer.svg") 4 3, pointer;
+  }
+  table,
+  .row {
+    cursor: url("/cursors/cross.svg") 12 12, crosshair;
+  }
+  table .cursor-pointer,
+  table button:not(:disabled),
+  table a[href] {
+    cursor: url("/cursors/pointer.svg") 4 3, pointer;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    cursor: text;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* Touch: no 300ms delay, and every enabled control dips a little when pressed. */
 button,
 a,

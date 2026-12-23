@@ -20,7 +20,7 @@ Production check: `npm run build && npm start`.
 
 ## Live Market (real prices)
 
-The game has two modes, switched in the terminal header:
+The game has two modes. Live Market is the main terminal (tabs Markets, Portfolio, Tasks, Collection); Simulation Season opens from the **Season** tab and has its own sub-tabs:
 
 - **Live Market** — 43 assets with real prices: 20 crypto assets, 14 US stocks and index ETFs, 6 commodities and 3 income/FX assets. Commodities and income are tracked through US-listed ETFs (GLD, SLV, USO, UNG, CPER, DBA, IEF, VNQ, FXE), and each asset names its proxy. Balances are play money: a separate 10,000 $RIALO live account.
 - **Simulation Season** — the original game: 8 assets, world events, cycles, yield, auction, and leaderboard, all simulated.
