@@ -54,6 +54,8 @@ export function Opening() {
   const [loaded, setLoaded] = useState(false);
   const [gl, setGl] = useState(true);
   const gold = quotes.PAXG;
+  const liveQuotes = Object.values(quotes).filter((q) => q && q.source !== "sim").length;
+  const streamShown = stream === "live" || tickCount > 0;
 
   // Scene + scroll choreography
   useEffect(() => {
@@ -260,7 +262,7 @@ export function Opening() {
       <Chapter index={1} active={active} stacked={stacked}>
         <div data-ch2 className="pt-20 md:pt-24">
           <h2 className="max-w-xl text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Four kinds of market, one vault.</h2>
-          <p className="mt-4 max-w-md text-muted">
+          <p className="mt-4 max-w-md text-muted max-md:[@media(max-height:720px)]:hidden">
             Each layer is a market you can trade: {LIVE_ASSETS.length} in all. The figure under each name is its live price.
           </p>
           <ul className={`mt-6 grid grid-cols-2 gap-x-6 gap-y-4 ${stacked ? "" : "md:hidden"}`}>
@@ -281,39 +283,40 @@ export function Opening() {
       </Chapter>
 
       <Chapter index={2} active={active} stacked={stacked} deep>
-        <div data-ch3 className="flex h-full flex-col justify-center py-24">
-          <h2 className="max-w-2xl text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Why it belongs on Rialo</h2>
-          <ul className="mt-8 max-w-2xl">
+        <div data-ch3 className="flex h-full flex-col justify-start pb-40 pt-20 md:justify-center md:py-24">
+          <h2 className="max-w-2xl text-3xl font-semibold tracking-[-0.035em] md:text-6xl">Why it belongs on Rialo</h2>
+          <ul className="mt-5 max-w-2xl md:mt-8">
             {RIALO_ADVANTAGES.map((a) => (
-              <li key={a.title} data-ch3-row className="grid gap-1 border-b border-line py-4 md:grid-cols-[240px_1fr] md:items-baseline md:gap-6">
-                <span className="text-lg font-semibold">{a.title}</span>
-                <span className="text-muted">{a.line}</span>
+              <li key={a.title} data-ch3-row className="grid gap-0.5 border-b border-line py-3 md:grid-cols-[240px_1fr] md:items-baseline md:gap-6 md:py-4">
+                <span className="font-semibold md:text-lg">{a.title}</span>
+                <span className="text-sm text-muted md:text-base max-md:[@media(max-height:600px)]:hidden">{a.line}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-8 flex items-baseline gap-4 md:absolute md:bottom-20 md:right-8 md:mt-0 md:block md:text-right">
-            <span className="block text-5xl font-semibold tracking-[-0.04em] md:text-[96px] md:leading-none">
-              <Rolling value={tickCount} format={(n) => n.toLocaleString("en-US")} tint={false} />
+          <div className="mt-6 flex items-baseline gap-3 md:absolute md:bottom-20 md:right-8 md:mt-0 md:block md:text-right max-md:[@media(max-height:720px)]:hidden">
+            <span className="block text-4xl font-semibold tracking-[-0.04em] md:text-[96px] md:leading-none">
+              <Rolling value={streamShown ? tickCount : liveQuotes} format={(n) => n.toLocaleString("en-US")} tint={false} />
             </span>
             <span className="text-sm text-muted md:mt-3 md:block">
-              {stream === "live" ? "price updates received since you opened this page" : "price updates received (stream offline)"}
+              {streamShown ? "price updates received since you opened this page" : `of ${LIVE_ASSETS.length} prices are live right now`}
             </span>
           </div>
         </div>
       </Chapter>
 
       <Chapter index={3} active={active} stacked={stacked}>
-        <div data-ch4 className="flex h-full flex-col justify-end pb-32 md:justify-center md:pb-0">
+        <div data-ch4 className="flex h-full flex-col justify-end pb-40 md:justify-center md:pb-0">
           <div className="max-w-xl">
             <h2 className="text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Your Google account is the key.</h2>
-            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-muted">
+            <p className="mt-4 max-w-md text-[17px] leading-relaxed text-muted md:mt-5 max-md:[@media(max-height:720px)]:hidden">
               No seed phrase, no extension, no gas pop-ups. Privy creates a wallet for you after you sign in, and you start with 10,000 $RIALO of
               play money.
             </p>
-            <div className="mt-8">
+            <div className="mt-6 md:mt-8">
               <GoogleButton size="lg" />
+              <p className="mt-3 text-sm text-muted sm:hidden">Large sells, bids and withdrawals ask for a passkey. Small trades never do.</p>
             </div>
-            <div className="mt-8 grid max-w-md gap-4 text-sm text-muted sm:grid-cols-2">
+            <div className="mt-8 hidden max-w-md gap-4 text-sm text-muted sm:grid sm:grid-cols-2">
               <p className="flex gap-2.5">
                 <KeyIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
                 <span>

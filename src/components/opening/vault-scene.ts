@@ -381,10 +381,15 @@ export class VaultScene {
     this.mech.rotation.y = lerp(sway + 0.15 * (1 - final) - 0.1, -1.1, turn * side) + t * 0.0;
     this.mech.rotation.x = lerp(Math.cos(t * 0.4) * 0.06, 1.05, turn * (1 - side));
     this.mech.rotation.z = turn * (portrait ? 0 : 0.08);
-    const scale = portrait ? 0.82 : 1;
-    this.mech.scale.setScalar(scale * lerp(1, 1.15, dive) * lerp(1, portrait ? 0.5 : 0.74, turn) * lerp(1, portrait ? 0.62 : 1, final));
+    // Portrait: the coin sits in the top half so the headings below it stay clear,
+    // and shrinks to a small mark above the sign-in copy in the last chapter.
+    // Short phones get a smaller coin, and no coin over the sign-in copy, which fills their screen.
+    const fit = portrait ? Math.min(1, Math.max(0.62, this.height / 844)) : 1;
+    const short = portrait && this.height < 720;
+    const scale = portrait ? 0.72 * fit : 1;
+    this.mech.scale.setScalar(scale * lerp(1, 1.15, dive) * lerp(1, portrait ? 0.57 : 0.74, turn) * lerp(1, portrait ? (short ? 0.001 : 0.52) : 1, final));
     this.mech.position.x = portrait ? 0.12 * turn : (1 - final) * (0.95 * (1 - turn) + 0.75 * turn) + 1.25 * final;
-    this.mech.position.y = portrait ? lerp(0.35, 1.45, final) - 1.05 * turn : -0.18 * turn;
+    this.mech.position.y = portrait ? lerp(0.95, 1.42, final) - (short ? 1.85 : 1.65) * turn : -0.18 * turn;
 
     // Moving parts
     this.layers.gear.rotation.z = t * 0.15 + p * 0.8;

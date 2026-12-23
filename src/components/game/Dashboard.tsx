@@ -17,11 +17,24 @@ const prevOf = (history: number[]) => history[history.length - 2] ?? history[his
 
 export function Dashboard({ onOpenInfo }: { onOpenInfo: () => void }) {
   const [selected, setSelected] = useState<AssetId>("GOLD");
+  // On phones the market list comes first; picking an asset brings the order panel into view.
+  const select = (id: AssetId) => {
+    setSelected(id);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => document.getElementById("season-order")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  };
   return (
     <div className="grid gap-3 lg:h-[calc(100dvh-210px)] lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-      <Command selected={selected} />
-      <MarketLive selected={selected} onSelect={setSelected} />
-      <WorldEvents onOpenInfo={onOpenInfo} />
+      <div id="season-order" className="order-2 min-w-0 scroll-mt-40 lg:order-none lg:min-h-0 lg:*:h-full">
+        <Command selected={selected} />
+      </div>
+      <div className="order-1 min-w-0 lg:order-none lg:min-h-0 lg:*:h-full">
+        <MarketLive selected={selected} onSelect={select} />
+      </div>
+      <div className="order-3 min-w-0 lg:order-none lg:min-h-0 lg:*:h-full">
+        <WorldEvents onOpenInfo={onOpenInfo} />
+      </div>
     </div>
   );
 }

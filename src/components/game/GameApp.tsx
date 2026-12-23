@@ -105,31 +105,41 @@ function Terminal() {
       <NewDeviceCheck />
 
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-3 px-3 py-2.5 md:px-5">
-          <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 md:px-5">
+          <Link href="/" className="order-1 flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
             <CoinMark />
             RialTycoon
           </Link>
-          <div role="group" aria-label="Game mode" className="flex rounded-control border border-line p-0.5 text-xs">
+          <div role="group" aria-label="Game mode" className="order-3 flex rounded-control border border-line p-0.5 text-xs md:order-2">
             {(["live", "season"] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
                 aria-pressed={mode === m}
+                aria-label={m === "live" ? "Live Market" : "Simulation Season"}
                 className={`rounded-control px-2.5 py-1 ${mode === m ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
               >
-                {m === "live" ? "Live Market" : "Simulation Season"}
+                {m === "live" ? (
+                  "Live Market"
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Simulation </span>Season
+                  </>
+                )}
               </button>
             ))}
           </div>
-          {mode === "season" ? <SimBadge /> : <LivePricesBadge quotes={liveData.quotes} />}
-          <nav className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:ml-2 md:w-auto" aria-label="Game tabs">
+          <span className="order-4 md:order-3">{mode === "season" ? <SimBadge /> : <LivePricesBadge quotes={liveData.quotes} />}</span>
+          <nav
+            className={`order-last grid w-full gap-1 md:order-4 md:ml-2 md:flex md:w-auto ${TABS[mode].length > 4 ? "grid-cols-3" : "grid-cols-4"}`}
+            aria-label="Game tabs"
+          >
             {TABS[mode].map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 aria-current={tab === t}
-                className={`inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-control px-2 py-1.5 text-sm md:px-3 ${tab === t ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"}`}
               >
                 {t}
                 {t === "Tasks" && waiting > 0 && (
@@ -140,7 +150,7 @@ function Terminal() {
               </button>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="order-2 ml-auto flex items-center gap-2 md:order-5">
             <button
               onClick={() => setTab("Collection")}
               className="tx rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink"
@@ -151,8 +161,12 @@ function Terminal() {
             <button onClick={() => setInfoOpen(true)} className={`hidden rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink ${mode === "season" ? "2xl:block" : "sm:block"}`}>
               Why Rialo?
             </button>
-            <Link href="/security" className="inline-flex items-center gap-1.5 rounded-control border border-line px-3 py-1.5 text-xs text-muted hover:text-ink">
-              <ShieldIcon className="h-3.5 w-3.5" /> Security
+            <Link
+              href="/security"
+              aria-label="Security"
+              className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs text-muted hover:text-ink sm:px-3"
+            >
+              <ShieldIcon className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Security</span>
             </Link>
             <ProfileChip />
           </div>
@@ -165,7 +179,7 @@ function Terminal() {
           <>
             <LiveStatus data={liveData} />
             {tab === "Markets" && <LiveDashboard data={liveData} />}
-            {tab === "Portfolio" && <LivePortfolio data={liveData} />}
+            {tab === "Portfolio" && <LivePortfolio data={liveData} onBrowse={() => setTab("Markets")} />}
             {tab === "Tasks" && <TasksTab mode="live" />}
             {tab === "Collection" && <CollectionTab />}
           </>

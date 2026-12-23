@@ -69,8 +69,17 @@ const ago = (ms: number) => {
 export function LiveStatus({ data }: { data: LiveData }) {
   const { market, stream, error } = data;
   const sims = Object.values(data.quotes).filter((q) => q.source === "sim").length;
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-control border border-line bg-panel px-4 py-3 text-xs text-muted">
+    <div className="rounded-control border border-line bg-panel text-xs text-muted">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left sm:hidden">
+        <span className="flex items-center gap-2">
+          <span className={`h-2 w-2 rounded-full ${stream === "live" ? "bg-up" : stream === "connecting" ? "bg-gold" : "bg-white/30"}`} />
+          {sims > 0 ? `${sims} of ${Object.keys(data.quotes).length} prices simulated.` : "All prices live."} Play money.
+        </span>
+        <span className="text-ink">{open ? "Hide sources" : "Sources"}</span>
+      </button>
+    <div className={`${open ? "flex border-t border-line" : "hidden"} flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:flex sm:border-t-0`}>
       <span className="flex items-center gap-2">
         <span className={`h-2 w-2 rounded-full ${stream === "live" ? "bg-up" : stream === "connecting" ? "bg-gold" : "bg-white/30"}`} />
         Crypto stream (Coinbase): {stream === "live" ? "live, 24/7" : stream === "connecting" ? "connecting…" : "offline"}
@@ -84,6 +93,7 @@ export function LiveStatus({ data }: { data: LiveData }) {
       {error && <span className="text-down">{error}</span>}
       <span className="sm:ml-auto">Play money: 1 $RIALO is 1 USD. Not financial advice.</span>
     </div>
+    </div>
   );
 }
 
@@ -91,11 +101,24 @@ const FILTERS: ("all" | LiveCategory)[] = ["all", "crypto", "stock", "commodity"
 
 export function LiveDashboard({ data }: { data: LiveData }) {
   const [selected, setSelected] = useState("BTC");
+  // On phones the list comes first; picking an asset brings its order panel into view.
+  const select = (id: string) => {
+    setSelected(id);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => document.getElementById("live-order")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  };
   return (
-    <div className="grid gap-3 lg:h-[calc(100dvh-260px)] lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-      <LiveCommand data={data} selected={selected} />
-      <LiveMarketTable data={data} selected={selected} onSelect={setSelected} />
-      <NewsFeed />
+    <div className="grid gap-3 lg:h-[calc(100dvh-140px)] lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)_320px]">
+      <div id="live-order" className="order-2 min-w-0 scroll-mt-32 lg:order-none lg:min-h-0 lg:*:h-full">
+        <LiveCommand data={data} selected={selected} />
+      </div>
+      <div className="order-1 min-w-0 lg:order-none lg:min-h-0 lg:*:h-full">
+        <LiveMarketTable data={data} selected={selected} onSelect={select} />
+      </div>
+      <div className="order-3 min-w-0 lg:order-none lg:min-h-0 lg:*:h-full">
+        <NewsFeed />
+      </div>
     </div>
   );
 }
@@ -286,12 +309,13 @@ function LiveMarketTable({ data, selected, onSelect }: { data: LiveData; selecte
                       <span>
                         <span className="font-medium">{a.name}</span>
                         <span className="ml-1.5 font-mono text-xs text-muted">{a.ticker}</span>
+                        {quote && <span className={`block text-xs md:hidden ${quote.source === "sim" ? "text-gold" : "text-faint"}`}>{SOURCE[quote.source].label}</span>}
                       </span>
                       {owned && <Badge tone="up">Owned</Badge>}
                     </button>
                   </td>
                   <td className="text-right">{quote ? <FlashPrice value={quote.price} /> : <span className="text-muted">Loading</span>}</td>
-                  <td className="text-right">{quote ? <Delta value={quote.change} className="text-xs" /> : null}</td>
+                  <td className="whitespace-nowrap pl-2 text-right">{quote ? <Delta value={quote.change} className="text-xs" /> : null}</td>
                   <td className="hidden pl-4 md:table-cell">{quote && <SourceBadge source={quote.source} />}</td>
                 </tr>
               );
@@ -323,7 +347,7 @@ function NewsFeed() {
         {!news && <li className="text-sm text-muted">Loading news…</li>}
         {news && !news.configured && (
           <li className="rounded-panel border border-line bg-panel-2 p-3 text-sm text-muted">
-            Add a <code className="text-gold">FINNHUB_API_KEY</code> on the server to show live market headlines here.
+            Market headlines are not available right now. Your trades and task rewards still show here.
           </li>
         )}
         {news?.items.map((n) => (
@@ -342,79 +366,166 @@ function NewsFeed() {
   );
 }
 
-export function LivePortfolio({ data }: { data: LiveData }) {
+const ALLOC_SHADE: Record<LiveCategory | "cash", string> = {
+  crypto: "bg-ink",
+  stock: "bg-white/60",
+  commodity: "bg-white/40",
+  income: "bg-white/25",
+  cash: "bg-white/10",
+};
+
+export function LivePortfolio({ data, onBrowse }: { data: LiveData; onBrowse: () => void }) {
   const live = useLive();
   const toast = useToast();
   const server = useLedger((s) => s.mode === "server");
-  const entries = Object.entries(live.holdings);
+  const entries = Object.entries(live.holdings).filter(([, h]) => h.qty > 0);
   const nw = liveNetWorth(live, data.quotes);
+  const invested = nw - live.cash;
+  const ret = (nw - LIVE_GRANT) / LIVE_GRANT;
+  const valueOf = (id: string) => (live.holdings[id]?.qty ?? 0) * (data.quotes[id]?.price ?? 0);
+  const alloc = (["crypto", "stock", "commodity", "income"] as LiveCategory[])
+    .map((c) => ({ key: c as LiveCategory | "cash", label: CATEGORY_LABEL[c], value: entries.filter(([id]) => LIVE_BY_ID[id].category === c).reduce((sum, [id]) => sum + valueOf(id), 0) }))
+    .concat({ key: "cash", label: "Cash", value: live.cash })
+    .filter((x) => x.value > 0);
+  const total = alloc.reduce((sum, x) => sum + x.value, 0) || 1;
+  const sorted = [...entries].sort(([a], [b]) => valueOf(b) - valueOf(a));
+  const orders = live.trades.filter((t) => !t.reward).slice(0, 12);
+
   return (
-    <Panel
-      title="Live portfolio"
-      right={
-        server ? (
-          <span className="text-xs text-muted">Recorded on the server</span>
-        ) : (
-        <button
-          onClick={() => {
-            if (confirm("Reset your Live account to 10,000 $RIALO and clear all positions?")) {
-              live.reset();
-              toast("Live account reset.", "info");
-            }
-          }}
-          className="text-xs text-muted hover:text-ink"
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-3">
+        <Panel
+          title="Live account"
+          right={
+            server ? (
+              <span className="text-xs text-muted">Recorded on the server</span>
+            ) : (
+              <button
+                onClick={() => {
+                  if (confirm("Reset your Live account to 10,000 $RIALO and clear all positions?")) {
+                    live.reset();
+                    toast("Live account reset.", "info");
+                  }
+                }}
+                className="text-xs text-muted hover:text-ink"
+              >
+                Reset account
+              </button>
+            )
+          }
         >
-          Reset account
-        </button>
-        )
-      }
-    >
-      <p className="mb-4 text-sm text-muted">
-        Net worth <span className="tabular text-ink">{fmt(nw)} $RIALO</span>, cash <span className="tabular text-ink">{fmt(live.cash)}</span>, return{" "}
-        <span className={nw >= LIVE_GRANT ? "text-up" : "text-down"}>{(((nw - LIVE_GRANT) / LIVE_GRANT) * 100).toFixed(2)}%</span>
-      </p>
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted">No live positions yet. Buy from the Markets tab.</p>
-      ) : (
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted">
-              <tr>
-                <th className="pb-2 font-medium">Asset</th>
-                <th className="pb-2 text-right font-medium">Units</th>
-                <th className="pb-2 text-right font-medium">Avg cost</th>
-                <th className="pb-2 text-right font-medium">Value</th>
-                <th className="pb-2 text-right font-medium">P&amp;L</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map(([id, h]) => {
-                const a = LIVE_BY_ID[id];
-                const price = data.quotes[id]?.price ?? 0;
-                const value = h.qty * price;
-                const pnl = value - h.cost;
-                return (
-                  <tr key={id} className="border-t border-line">
-                    <td className="py-2.5">
-                      <span className="flex items-center gap-2">
-                        <AssetLogo id={id} category={a.category} size={20} />
-                        {a.name} <Badge tone="up">Owned</Badge>
-                      </span>
-                    </td>
-                    <td className="tabular text-right">{h.qty.toLocaleString("en-US", { maximumFractionDigits: 6 })}</td>
-                    <td className="tabular text-right">{fmtPrice(h.cost / h.qty)}</td>
-                    <td className="tabular text-right">{fmt(value)}</td>
-                    <td className={`tabular text-right ${pnl >= 0 ? "text-up" : "text-down"}`}>
-                      {pnl >= 0 ? "+" : ""}
-                      {fmt(pnl)}
-                    </td>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            <div className="col-span-2 sm:col-span-1">
+              <dt className="text-xs text-muted">Net worth</dt>
+              <dd className="mt-1 text-3xl font-semibold tracking-[-0.02em]">
+                <Rolling value={nw} format={(n) => fmt(n)} tint={false} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Cash</dt>
+              <dd className="tabular mt-1 text-lg font-medium">{fmt(live.cash)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">In positions</dt>
+              <dd className="tabular mt-1 text-lg font-medium">{fmt(invested)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Return since start</dt>
+              <dd className={`tabular mt-1 text-lg font-medium ${ret > 0 ? "text-up" : ret < 0 ? "text-down" : ""}`}>
+                {ret > 0 ? "+" : ""}
+                {(ret * 100).toFixed(2)}%
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-5">
+            <div className="flex h-2 overflow-hidden rounded-full bg-panel-2" role="img" aria-label="Allocation by market">
+              {alloc.map((x) => (
+                <span key={x.key} className={ALLOC_SHADE[x.key]} style={{ width: `${(x.value / total) * 100}%` }} />
+              ))}
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
+              {alloc.map((x) => (
+                <li key={x.key} className="flex items-center gap-2">
+                  <span className={`h-2 w-2 rounded-full ${ALLOC_SHADE[x.key]}`} />
+                  {x.label} <span className="tabular text-ink">{((x.value / total) * 100).toFixed(1)}%</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Panel>
+
+        <Panel title="Positions" right={<span className="text-xs text-muted">{entries.length} open</span>}>
+          {entries.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <p className="text-sm text-muted">No positions yet. Every order is filled at the live price shown on the Markets tab.</p>
+              <button onClick={onBrowse} className="tx rounded-control bg-gold px-4 py-2 text-sm font-semibold text-black">
+                Browse markets
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted">
+                  <tr>
+                    <th className="pb-2 font-medium">Asset</th>
+                    <th className="hidden pb-2 text-right font-medium sm:table-cell">Units</th>
+                    <th className="hidden pb-2 text-right font-medium md:table-cell">Avg cost</th>
+                    <th className="pb-2 text-right font-medium">Value</th>
+                    <th className="pb-2 text-right font-medium">P&amp;L</th>
+                    <th className="hidden pb-2 text-right font-medium sm:table-cell">Weight</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
+                </thead>
+                <tbody>
+                  {sorted.map(([id, h]) => {
+                    const a = LIVE_BY_ID[id];
+                    const quote = data.quotes[id];
+                    const value = valueOf(id);
+                    const pnl = value - h.cost;
+                    return (
+                      <tr key={id} className="border-t border-line">
+                        <td className="py-2.5 pr-2">
+                          <span className="flex items-center gap-2.5">
+                            <AssetLogo id={id} category={a.category} size={22} />
+                            <span>
+                              <span className="font-medium">{a.name}</span>
+                              <span className="ml-1.5 font-mono text-xs text-muted">{a.ticker}</span>
+                              {quote && <span className={`block text-xs ${quote.source === "sim" ? "text-gold" : "text-faint"}`}>{SOURCE[quote.source].label}</span>}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="tabular hidden text-right sm:table-cell">{h.qty.toLocaleString("en-US", { maximumFractionDigits: 6 })}</td>
+                        <td className="tabular hidden text-right md:table-cell">{fmtPrice(h.cost / h.qty)}</td>
+                        <td className="tabular text-right">{fmt(value)}</td>
+                        <td className={`tabular whitespace-nowrap pl-2 text-right ${pnl > 0 ? "text-up" : pnl < 0 ? "text-down" : ""}`}>
+                          {pnl > 0 ? "+" : ""}
+                          {fmt(pnl)}
+                          <span className="block text-xs">{h.cost ? `${pnl > 0 ? "+" : ""}${((pnl / h.cost) * 100).toFixed(2)}%` : ""}</span>
+                        </td>
+                        <td className="tabular hidden text-right text-muted sm:table-cell">{((value / (nw || 1)) * 100).toFixed(1)}%</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <Panel title="Order history" right={<span className="text-xs text-muted">Latest {orders.length}</span>}>
+        {orders.length === 0 ? (
+          <p className="text-sm text-muted">Your buys and sells will show here.</p>
+        ) : (
+          <ul className="space-y-2">
+            {orders.map((t) => (
+              <li key={t.id} className="rounded-panel border border-line bg-panel-2 p-3">
+                <p className="tabular text-xs text-faint">{new Date(t.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                <p className="mt-1 text-sm">{t.text}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
   );
 }

@@ -7,8 +7,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "RialTycoon: trade the real world",
   description:
-    "RialTycoon is a GameFi tycoon game about trading tokenized real-world assets, designed for Rialo. All prices are simulated.",
-  metadataBase: new URL("https://rialtycoon.rialo.app"),
+    "RialTycoon is a market game designed for Rialo: trade crypto, US stocks and commodities at real prices with play money, or play the Simulation Season.",
+  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://rial-tycoon.vercel.app"),
 };
 
 export const viewport: Viewport = {

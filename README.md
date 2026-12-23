@@ -2,7 +2,6 @@
 
 A GameFi tycoon game about trading tokenized real-world assets (RWA), built for the Rialo builders program.
 Live demo: **https://rial-tycoon.vercel.app** (deployed on Vercel from `main`)
-Public URL used in copy: **rialtycoon.rialo.app** (needs to be provided by the Rialo team)
 
 > Balances are always **play money**. Prices are real in **Live Market** mode (third-party APIs, each quote labeled with its source) and simulated in **Simulation Season**. Nothing talks to a Rialo RPC yet. See [Live Market](#live-market-real-prices) and [Rialo status](#rialo-status).
 
@@ -63,7 +62,7 @@ All logos are trademarks of their owners and are used only to identify the asset
 2. Login methods: enable **Google only**. Leave every wallet / external wallet option off.
 3. Embedded wallets: Ethereum, create on login for users without wallets (the code also sets this).
 4. MFA: enable **Passkey** and **Authenticator app (TOTP)**. Keep **SMS disabled**.
-5. Add your dev and production origins (for example `http://localhost:3000` and `https://rialtycoon.rialo.app`) to the allowed domains.
+5. Add your dev and production origins (for example `http://localhost:3000` and `https://rial-tycoon.vercel.app`) to the allowed domains.
 6. Never commit `.env.local`. The app needs no secret; `NEXT_PUBLIC_PRIVY_APP_ID` is public.
 
 ## Design

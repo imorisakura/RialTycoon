@@ -160,21 +160,21 @@ export function Landing() {
               Rialo feature that would run it on-chain. Today the game uses a mock adapter and calls no Rialo RPC.
             </p>
           </div>
-          <div className="mt-12 overflow-x-auto" data-enter>
-            <table className="w-full min-w-[640px] text-left">
-              <thead className="text-sm text-muted">
+          <div className="mt-12" data-enter>
+            <table className="block w-full text-left md:table">
+              <thead className="hidden text-sm text-muted md:table-header-group">
                 <tr className="border-b border-line">
                   <th className="py-3 pr-6 font-medium">In the game</th>
                   <th className="py-3 pr-6 font-medium">On Rialo</th>
                   <th className="py-3 font-medium">What it replaces</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block border-t border-line md:table-row-group md:border-t-0">
                 {RIALO_MAPPING.map((m) => (
-                  <tr key={m.mechanic} className="border-b border-line">
-                    <td className="py-5 pr-6 text-lg font-medium">{m.mechanic}</td>
-                    <td className="py-5 pr-6 text-lg text-gold">{m.feature}</td>
-                    <td className="py-5 text-muted">{m.detail}</td>
+                  <tr key={m.mechanic} className="block border-b border-line py-4 md:table-row md:py-0">
+                    <td className="block text-lg font-medium md:table-cell md:py-5 md:pr-6">{m.mechanic}</td>
+                    <td className="block text-gold md:table-cell md:py-5 md:pr-6 md:text-lg">{m.feature}</td>
+                    <td className="mt-1 block text-muted md:mt-0 md:table-cell md:py-5">{m.detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -186,7 +186,7 @@ export function Landing() {
       <footer className="border-t border-line pb-10 pt-10 text-sm text-muted">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 md:flex-row md:px-8">
           <p className="flex items-center gap-2.5 text-ink">
-            <CoinMark /> RialTycoon <span className="text-muted">rialtycoon.rialo.app</span>
+            <CoinMark /> RialTycoon
           </p>
           <p>
             Prices from Coinbase, Finnhub and{" "}
@@ -311,15 +311,15 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
             ))}
           </div>
         </div>
-        <div className="mt-10 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left">
+        <div className="mt-10">
+          <table className="w-full table-fixed text-left md:table-auto">
             <thead className="text-sm text-muted">
               <tr className="border-b border-line">
                 <th className="py-3 pr-4 font-medium">Asset</th>
-                <th className="py-3 pr-4 text-right font-medium">Price (USD)</th>
-                <th className="py-3 pr-4 text-right font-medium">Change</th>
-                <th className="py-3 pr-4 font-medium">Trades</th>
-                <th className="py-3 font-medium">Source</th>
+                <th className="w-32 py-3 text-right font-medium sm:w-auto sm:pr-4">Price (USD)</th>
+                <th className="hidden py-3 pr-4 text-right font-medium sm:table-cell">Change</th>
+                <th className="hidden py-3 pr-4 font-medium md:table-cell">Trades</th>
+                <th className="hidden py-3 font-medium sm:table-cell">Source</th>
               </tr>
             </thead>
             <tbody>
@@ -327,17 +327,23 @@ function Markets({ quotes }: { quotes: Record<string, LiveQuote> }) {
                 const q = quotes[a.id];
                 return (
                   <tr key={a.id} className="border-b border-line">
-                    <td className="py-3.5 pr-4">
-                      <span className="flex items-center gap-3">
+                    <td className="py-3.5 pr-3 sm:pr-4">
+                      <span className="flex min-w-0 items-center gap-3">
                         <AssetLogo id={a.id} category={a.category} size={28} />
-                        <span className="font-medium">{a.name}</span>
-                        <span className="font-mono text-xs text-faint">{a.ticker}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium sm:inline">{a.name}</span>
+                          <span className="font-mono text-xs text-faint sm:ml-2">{a.ticker}</span>
+                          <span className={`text-xs sm:hidden ${q?.source === "sim" ? "text-gold" : "text-faint"}`}>{q ? `, ${SOURCE_NAME[q.source]}` : ""}</span>
+                        </span>
                       </span>
                     </td>
-                    <td className="py-3.5 pr-4 text-right text-lg font-semibold">{q ? <Rolling value={q.price} format={usd} /> : <span className="text-sm text-faint">Loading</span>}</td>
-                    <td className="py-3.5 pr-4 text-right text-sm">{q && <Change value={q.change} />}</td>
-                    <td className="py-3.5 pr-4 text-sm text-muted">{a.category === "crypto" ? "24/7" : "US market hours"}</td>
-                    <td className={`py-3.5 text-sm ${q?.source === "sim" ? "text-gold" : "text-muted"}`}>{q ? SOURCE_NAME[q.source] : "…"}</td>
+                    <td className="py-3.5 text-right text-lg font-semibold sm:pr-4">
+                      {q ? <Rolling value={q.price} format={usd} /> : <span className="text-sm text-faint">Loading</span>}
+                      <span className="block text-sm font-normal sm:hidden">{q && <Change value={q.change} />}</span>
+                    </td>
+                    <td className="hidden py-3.5 pr-4 text-right text-sm sm:table-cell">{q && <Change value={q.change} />}</td>
+                    <td className="hidden py-3.5 pr-4 text-sm text-muted md:table-cell">{a.category === "crypto" ? "24/7" : "US market hours"}</td>
+                    <td className={`hidden py-3.5 text-sm sm:table-cell ${q?.source === "sim" ? "text-gold" : "text-muted"}`}>{q ? SOURCE_NAME[q.source] : "…"}</td>
                   </tr>
                 );
               })}
